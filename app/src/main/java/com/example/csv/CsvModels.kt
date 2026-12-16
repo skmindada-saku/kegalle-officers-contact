@@ -1,5 +1,7 @@
 package com.example.csv
 
+import androidx.annotation.StringRes
+
 data class ParsedCsvRow(
   val rowNumber: Int,
   val displayName: String,
@@ -23,7 +25,11 @@ data class CsvPreviewSummary(
 sealed interface CsvParseResult {
   data class Success(val summary: CsvPreviewSummary) : CsvParseResult
 
-  data class Error(val message: String) : CsvParseResult
+  data class Error(
+    val message: String,
+    @StringRes val messageResId: Int? = null,
+    val formatArgs: List<String> = emptyList(),
+  ) : CsvParseResult
 }
 
 data class CsvBatchPayload(

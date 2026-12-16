@@ -28,7 +28,3 @@ git tag v1.2.0
 git push origin v1.2.0
 ```
 3. GitHub Repository -> **Actions** tab හි Build එක සාර්ථක වූ පසු **Releases** කොටසේ `kegalle-police-contacts-v1.2.0.apk` සහ `.sha256` ගොනුව දිස්වේ.
-
-
-## v1.2.1 source upload සහ release
-මෙම සංස්කරණයේ `tools/Publish-GitHub-Release.ps1` භාවිත කරන්න. එය project root එකේ Git ආරම්භ කර, private config files ignore වී ඇති බව පරීක්ෂා කර, source push කර `v1.2.1` tag එක push කරයි. GitHub Actions මඟින් signed APK එක Release එකට publish කරයි.

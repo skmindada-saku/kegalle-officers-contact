@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.SystemUpdate
@@ -37,6 +39,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -57,6 +61,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.config.AppConfig
+import com.example.config.AppLanguage
+import com.example.config.LanguageManager
 import com.example.data.AuthValidation
 import com.example.data.GitHubReleaseInfo
 import com.example.model.AuthProviderType
@@ -79,15 +85,19 @@ fun ProfileDialog(
   mobileNumber: String,
   role: UserRole,
   providerType: AuthProviderType,
+  directoryConsent: Boolean = false,
+  currentLanguage: AppLanguage = AppLanguage.SINHALA,
+  onSelectLanguage: (AppLanguage) -> Unit = {},
   isSaving: Boolean,
   feedback: FeedbackBanner?,
   onDismiss: () -> Unit,
-  onSave: (displayName: String, mobileNumber: String) -> Unit,
+  onSave: (displayName: String, mobileNumber: String, directoryConsent: Boolean) -> Unit,
 ) {
   val context = LocalContext.current
   val neo = LocalNeoColors.current
   var editedName by rememberSaveable(uid, displayName) { mutableStateOf(displayName) }
   var editedMobile by rememberSaveable(uid, mobileNumber) { mutableStateOf(mobileNumber) }
+  var editedConsent by rememberSaveable(uid, directoryConsent) { mutableStateOf(directoryConsent) }
   var localError by rememberSaveable { mutableStateOf<String?>(null) }
 
   AlertDialog(
@@ -120,15 +130,17 @@ fun ProfileDialog(
           Text(
             text =
               when (providerType) {
-                AuthProviderType.GOOGLE -> "Google ගිණුම"
-                AuthProviderType.EMAIL -> "Email / Password"
-                AuthProviderType.PHONE -> "Phone OTP"
+                AuthProviderType.GOOGLE -> stringResource(R.string.provider_google)
+                AuthProviderType.EMAIL -> stringResource(R.string.provider_email)
+                AuthProviderType.PHONE -> stringResource(R.string.provider_phone)
               },
             style = MaterialTheme.typography.labelLarge,
             color = neo.textSecondary,
           )
           Text(
-            text = if (role == UserRole.ADMIN) "ADMIN" else "USER",
+            text =
+              if (role == UserRole.ADMIN) stringResource(R.string.role_admin)
+              else stringResource(R.string.role_user),
             style = MaterialTheme.typography.labelLarge,
             color = if (role == UserRole.ADMIN) StatusSuccess else PoliceRoyalBlue,
             fontWeight = FontWeight.Bold,
@@ -149,42 +161,51 @@ fun ProfileDialog(
           )
         }
 
-        Row(
-          modifier =
-            Modifier.fillMaxWidth()
-              .clip(RoundedCornerShape(12.dp))
-              .background(neo.neoWell)
-              .padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-          Column(modifier = Modifier.weight(1f)) {
-            Text(
-              text = "Firebase UID",
-              style = MaterialTheme.typography.labelMedium,
-              color = neo.textSecondary,
-            )
-            Text(
-              text = uid,
-              style = MaterialTheme.typography.bodyMedium,
-              color = neo.textPrimary,
-              maxLines = 1,
-            )
-          }
-          IconButton(
-            onClick = {
-              val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-              cm?.setPrimaryClip(ClipData.newPlainText("Firebase UID", uid))
-              Toast.makeText(context, "Firebase UID පිටපත් කරන ලදී.", Toast.LENGTH_SHORT).show()
-            },
-            modifier = Modifier.size(48.dp),
+        // Strict Privacy Rule: Never display Firebase UID to normal USER accounts.
+        if (role == UserRole.ADMIN) {
+          Row(
+            modifier =
+              Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(neo.neoWell)
+                .padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
+                .testTag("admin_reference_uid"),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
           ) {
-            Icon(
-              Icons.Filled.ContentCopy,
-              contentDescription = "Copy UID",
-              tint = PoliceRoyalBlue,
-              modifier = Modifier.size(18.dp),
-            )
+            Column(modifier = Modifier.weight(1f)) {
+              Text(
+                text = stringResource(R.string.profile_uid_admin_label),
+                style = MaterialTheme.typography.labelMedium,
+                color = neo.textSecondary,
+              )
+              Text(
+                text = uid,
+                style = MaterialTheme.typography.bodyMedium,
+                color = neo.textPrimary,
+                maxLines = 1,
+              )
+            }
+            IconButton(
+              onClick = {
+                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                cm?.setPrimaryClip(ClipData.newPlainText("Admin Reference", uid))
+                Toast.makeText(
+                    context,
+                    LanguageManager.getString(context, R.string.profile_uid_copied),
+                    Toast.LENGTH_SHORT,
+                  )
+                  .show()
+              },
+              modifier = Modifier.size(48.dp),
+            ) {
+              Icon(
+                Icons.Filled.ContentCopy,
+                contentDescription = stringResource(R.string.action_copy),
+                tint = PoliceRoyalBlue,
+                modifier = Modifier.size(18.dp),
+              )
+            }
           }
         }
 
@@ -194,7 +215,7 @@ fun ProfileDialog(
             editedName = it
             localError = null
           },
-          label = { Text("සම්පූර්ණ නම") },
+          label = { Text(stringResource(R.string.label_full_name)) },
           singleLine = true,
           enabled = !isSaving,
           shape = RoundedCornerShape(14.dp),
@@ -215,8 +236,8 @@ fun ProfileDialog(
             editedMobile = it
             localError = null
           },
-          label = { Text("ජංගම දුරකථන අංකය") },
-          placeholder = { Text("උදා: 0712345678") },
+          label = { Text(stringResource(R.string.label_mobile_required)) },
+          placeholder = { Text(stringResource(R.string.hint_mobile_short)) },
           singleLine = true,
           enabled = !isSaving,
           shape = RoundedCornerShape(14.dp),
@@ -230,6 +251,92 @@ fun ProfileDialog(
           keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done),
           modifier = Modifier.fillMaxWidth().testTag("profile_mobile_input"),
         )
+
+        // Opt-In Public Directory Sharing Toggle (OFF by default)
+        Column(
+          modifier =
+            Modifier.fillMaxWidth()
+              .clip(RoundedCornerShape(14.dp))
+              .background(neo.statusInfoBg)
+              .padding(12.dp),
+          verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+          ) {
+            Text(
+              text = stringResource(R.string.profile_directory_consent_label),
+              style = MaterialTheme.typography.labelLarge,
+              color = neo.textPrimary,
+              modifier = Modifier.weight(1f).padding(end = 8.dp),
+            )
+            Switch(
+              checked = editedConsent,
+              onCheckedChange = {
+                editedConsent = it
+                localError = null
+              },
+              enabled = !isSaving,
+              colors =
+                SwitchDefaults.colors(
+                  checkedThumbColor = Color.White,
+                  checkedTrackColor = StatusSuccess,
+                ),
+              modifier = Modifier.testTag("profile_directory_consent_switch"),
+            )
+          }
+          Text(
+            text = stringResource(R.string.profile_directory_consent_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = neo.textSecondary,
+          )
+        }
+
+        // App Language Selector (Sinhala / English)
+        Column(
+          modifier =
+            Modifier.fillMaxWidth()
+              .clip(RoundedCornerShape(14.dp))
+              .background(neo.neoWell)
+              .padding(10.dp),
+          verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+          ) {
+            Icon(
+              imageVector = Icons.Filled.Language,
+              contentDescription = null,
+              tint = PoliceRoyalBlue,
+              modifier = Modifier.size(18.dp),
+            )
+            Text(
+              text = stringResource(R.string.language_label),
+              style = MaterialTheme.typography.labelLarge,
+              color = neo.textPrimary,
+            )
+          }
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            LanguageChip(
+              label = stringResource(R.string.language_sinhala),
+              selected = currentLanguage == AppLanguage.SINHALA,
+              onClick = { onSelectLanguage(AppLanguage.SINHALA) },
+              modifier = Modifier.weight(1f).testTag("profile_lang_si"),
+            )
+            LanguageChip(
+              label = stringResource(R.string.language_english),
+              selected = currentLanguage == AppLanguage.ENGLISH,
+              onClick = { onSelectLanguage(AppLanguage.ENGLISH) },
+              modifier = Modifier.weight(1f).testTag("profile_lang_en"),
+            )
+          }
+        }
 
         val messageText = localError ?: feedback?.message
         val messageIsError = localError != null || feedback?.isError == true
@@ -246,13 +353,13 @@ fun ProfileDialog(
       Button(
         onClick = {
           val err =
-            AuthValidation.validateFullName(editedName)
-              ?: AuthValidation.validateMobileNumber(editedMobile, required = true)
+            AuthValidation.validateFullNameError(editedName)
+              ?: AuthValidation.validateMobileNumberError(editedMobile, required = true)
           if (err != null) {
-            localError = err
+            localError = LanguageManager.getString(context, err.resId)
           } else {
             localError = null
-            onSave(editedName, editedMobile)
+            onSave(editedName, editedMobile, editedConsent)
           }
         },
         enabled = !isSaving,
@@ -281,6 +388,39 @@ fun ProfileDialog(
       }
     },
   )
+}
+
+@Composable
+private fun LanguageChip(
+  label: String,
+  selected: Boolean,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val neo = LocalNeoColors.current
+  Row(
+    modifier =
+      modifier
+        .heightIn(min = 48.dp)
+        .clip(RoundedCornerShape(12.dp))
+        .background(if (selected) PoliceRoyalBlue else neo.neoCard)
+        .border(
+          width = 1.dp,
+          color = if (selected) PoliceRoyalBlue else neo.hairline,
+          shape = RoundedCornerShape(12.dp),
+        )
+        .clickable { onClick() }
+        .padding(horizontal = 10.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.Center,
+  ) {
+    Text(
+      text = label,
+      style = MaterialTheme.typography.labelLarge,
+      color = if (selected) Color.White else neo.textPrimary,
+      fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+    )
+  }
 }
 
 @Composable
@@ -326,7 +466,11 @@ fun AdminDashboardDialog(
           horizontalArrangement = Arrangement.SpaceBetween,
         ) {
           Column {
-            Text("නිලධාරී සම්බන්ධතා", style = MaterialTheme.typography.labelMedium, color = neo.textSecondary)
+            Text(
+              stringResource(R.string.admin_officers_count_label),
+              style = MaterialTheme.typography.labelMedium,
+              color = neo.textSecondary,
+            )
             Text(
               text = totalOfficersCount.toString(),
               style = MaterialTheme.typography.titleLarge,
@@ -335,7 +479,11 @@ fun AdminDashboardDialog(
             )
           }
           Column(horizontalAlignment = Alignment.End) {
-            Text("ලියාපදිංචි පරිශීලකයින්", style = MaterialTheme.typography.labelMedium, color = neo.textSecondary)
+            Text(
+              stringResource(R.string.admin_users_count_label),
+              style = MaterialTheme.typography.labelMedium,
+              color = neo.textSecondary,
+            )
             Text(
               text = registeredUsersCount?.toString() ?: "—",
               style = MaterialTheme.typography.titleLarge,
@@ -358,15 +506,20 @@ fun AdminDashboardDialog(
             verticalArrangement = Arrangement.spacedBy(2.dp),
           ) {
             Text(
-              text = "අවසන් CSV Import සාරාංශය",
+              text = stringResource(R.string.admin_last_csv_title),
               style = MaterialTheme.typography.labelLarge,
               color = StatusInfo,
               fontWeight = FontWeight.Bold,
             )
             Text(
               text =
-                "සුරකින ලද: ${lastCsvImportSummary.importedCount} / ${lastCsvImportSummary.totalRows} " +
-                  "(Preserved: ${lastCsvImportSummary.preservedMobileCount})\nවේලාව: $dateStr",
+                stringResource(
+                  R.string.admin_last_csv_body,
+                  lastCsvImportSummary.importedCount,
+                  lastCsvImportSummary.totalRows,
+                  lastCsvImportSummary.preservedMobileCount,
+                  dateStr,
+                ),
               style = MaterialTheme.typography.bodyMedium,
               color = neo.textPrimary,
             )
@@ -399,7 +552,7 @@ fun AdminDashboardDialog(
         ) {
           Icon(Icons.Filled.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
           Spacer(modifier = Modifier.width(8.dp))
-          Text("CSV මඟින් නිලධාරීන් Import කරන්න")
+          Text(stringResource(R.string.admin_csv_button))
         }
 
         OutlinedButton(
@@ -413,14 +566,16 @@ fun AdminDashboardDialog(
           Icon(Icons.Filled.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
           Spacer(modifier = Modifier.width(8.dp))
           Text(
-            if (latestReleaseBanner != null) "GitHub නවතම Release (v${latestReleaseBanner.versionName})"
-            else "GitHub Release පරීක්ෂා කරන්න (v${AppConfig.versionName})"
+            if (latestReleaseBanner != null) {
+              stringResource(R.string.admin_release_check_with_update, latestReleaseBanner.versionName)
+            } else {
+              stringResource(R.string.admin_release_check_current, AppConfig.versionName)
+            }
           )
         }
 
         Text(
-          text =
-            "පරිපාලක භූමිකාව (adminUsers/{UID}) Firebase Console තුළින් පමණක් පාලනය කෙරේ. GitHub Release ප්‍රකාශනය RELEASE_GUIDE_SI.md අනුව සිදු කරන්න.",
+          text = stringResource(R.string.admin_role_footer),
           style = MaterialTheme.typography.labelMedium,
           color = neo.textSecondary,
         )
@@ -431,7 +586,7 @@ fun AdminDashboardDialog(
         onClick = onDismiss,
         modifier = Modifier.heightIn(min = 48.dp),
       ) {
-        Text("වසන්න")
+        Text(stringResource(R.string.action_close))
       }
     },
   )

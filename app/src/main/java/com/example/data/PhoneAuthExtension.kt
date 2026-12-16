@@ -1,5 +1,9 @@
 package com.example.data
 
+import android.content.Context
+import com.example.R
+import com.example.config.LanguageManager
+
 /**
  * Architectural extension point for Firebase Phone OTP authentication.
  *
@@ -10,11 +14,10 @@ package com.example.data
  */
 data class PhoneOtpCapability(
   val isEnabledInBuild: Boolean = false,
-  val planNoticeSi: String =
-    "දුරකථන OTP (SMS) පිවිසුම විකල්ප විශේෂාංගයක් ලෙස සැලසුම් කර ඇත. " +
-      "දැනට Firebase Spark සැලැස්ම භාවිත කරන බැවින් නිෂ්පාදන SMS OTP සඳහා Blaze සැලැස්ම සහ Play Integrity සැකසීම අවශ්‍ය වේ. " +
-      "කරුණාකර Google හෝ Email/Password මඟින් පිවිසෙන්න.",
-)
+  val noticeResId: Int = R.string.phone_otp_notice,
+) {
+  fun localizedNotice(context: Context): String = LanguageManager.getString(context, noticeResId)
+}
 
 interface PhoneAuthGateway {
   fun capability(): PhoneOtpCapability

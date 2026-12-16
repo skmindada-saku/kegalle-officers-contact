@@ -49,7 +49,9 @@ import androidx.compose.material.icons.filled.Contacts
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Person
@@ -102,6 +104,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.config.AppLanguage
+import com.example.config.LanguageManager
 import com.example.data.GitHubReleaseInfo
 import com.example.model.CloudSyncStatus
 import com.example.model.ContactsUiState
@@ -136,6 +140,7 @@ fun ContactsDirectoryScreen(
   onAddContactClick: () -> Unit,
   onEditContactClick: (OfficerContact) -> Unit,
   onOpenCsvImport: () -> Unit,
+  onOpenRegisteredUsers: () -> Unit = {},
   onOpenProfile: () -> Unit = {},
   onDismissMobilePrompt: () -> Unit = {},
   onOpenAdminPanel: () -> Unit = {},
@@ -144,6 +149,8 @@ fun ContactsDirectoryScreen(
   onClearActionMessage: () -> Unit,
   isDarkTheme: Boolean = false,
   onToggleTheme: () -> Unit = {},
+  currentLanguage: AppLanguage = AppLanguage.SINHALA,
+  onToggleLanguage: () -> Unit = {},
 ) {
   val context = LocalContext.current
   val neo = LocalNeoColors.current
@@ -174,11 +181,10 @@ fun ContactsDirectoryScreen(
       if (sortAscending) base else base.reversed()
     }
 
+  val identity = userDisplayName.ifBlank { userEmail }
   val identitySubtitle =
-    remember(userDisplayName, userEmail, totalCount) {
-      val identity = userDisplayName.ifBlank { userEmail }
-      if (identity.isNotBlank()) "නිලධාරීන් $totalCount • $identity" else "නිලධාරීන් $totalCount"
-    }
+    if (identity.isNotBlank()) stringResource(R.string.header_identity_subtitle, totalCount, identity)
+    else stringResource(R.string.header_count_only, totalCount)
 
   Scaffold(
     contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -261,7 +267,9 @@ fun ContactsDirectoryScreen(
                         )
                       }
                       Text(
-                        text = if (isAdmin) "ADMIN" else "USER",
+                        text =
+                          if (isAdmin) stringResource(R.string.role_admin)
+                          else stringResource(R.string.role_user),
                         style = MaterialTheme.typography.labelMedium,
                         fontSize = 10.sp,
                         color = Color.White,
@@ -445,7 +453,7 @@ fun ContactsDirectoryScreen(
                             modifier = Modifier.size(18.dp),
                           )
                           Text(
-                            text = "ඔබගේ ජංගම දුරකථන අංකය පැතිකඩට (Profile) එක් කරන්න",
+                            text = stringResource(R.string.profile_mobile_prompt),
                             style = MaterialTheme.typography.labelLarge,
                             color = PoliceRoyalBlue,
                             maxLines = 2,
@@ -457,7 +465,7 @@ fun ContactsDirectoryScreen(
                         ) {
                           Icon(
                             imageVector = Icons.Filled.Clear,
-                            contentDescription = "වසන්න",
+                            contentDescription = stringResource(R.string.action_close),
                             tint = neo.textSecondary,
                             modifier = Modifier.size(18.dp),
                           )
@@ -505,7 +513,7 @@ fun ContactsDirectoryScreen(
                           )
                         }
                         Text(
-                          text = "ස්ථාපනය",
+                          text = stringResource(R.string.action_install),
                           style = MaterialTheme.typography.labelLarge,
                           color = PoliceRoyalBlue,
                           fontWeight = FontWeight.Bold,
@@ -526,7 +534,7 @@ fun ContactsDirectoryScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                       ) {
                         Text(
-                          text = "සම්බන්ධතා (${displayedContacts.size})",
+                          text = stringResource(R.string.contacts_section_count, displayedContacts.size),
                           style = MaterialTheme.typography.titleMedium,
                           color = neo.textPrimary,
                           fontWeight = FontWeight.Bold,
@@ -542,7 +550,7 @@ fun ContactsDirectoryScreen(
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                           ) {
                             Text(
-                              text = "අංක රහිත ×",
+                              text = stringResource(R.string.filter_missing_chip),
                               style = MaterialTheme.typography.labelMedium,
                               color = StatusWarning,
                               fontWeight = FontWeight.SemiBold,
@@ -568,7 +576,9 @@ fun ContactsDirectoryScreen(
                           modifier = Modifier.size(16.dp),
                         )
                         Text(
-                          text = if (sortAscending) "A-Z" else "Z-A",
+                          text =
+                            if (sortAscending) stringResource(R.string.sort_az)
+                            else stringResource(R.string.sort_za),
                           style = MaterialTheme.typography.labelMedium,
                           color = PoliceRoyalBlue,
                           fontWeight = FontWeight.Bold,
@@ -603,7 +613,7 @@ fun ContactsDirectoryScreen(
                               onClick = onOpenCsvImport,
                               modifier = Modifier.heightIn(min = 48.dp),
                             ) {
-                              Text("CSV මඟින් සම්බන්ධතා Import කරන්න")
+                              Text(stringResource(R.string.csv_import_prompt_empty))
                             }
                           }
                         }
@@ -664,7 +674,12 @@ fun ContactsDirectoryScreen(
         availableUpdateBanner = availableUpdateBanner,
         menuExpanded = menuExpanded,
         isDarkTheme = isDarkTheme,
+        currentLanguage = currentLanguage,
         onContactsTab = { filterMissingOnly = false },
+        onOpenRegisteredUsers = {
+          menuExpanded = false
+          onOpenRegisteredUsers()
+        },
         onOpenCsvImport = onOpenCsvImport,
         onAddContact = onAddContactClick,
         onOpenProfile = {
@@ -675,9 +690,16 @@ fun ContactsDirectoryScreen(
           menuExpanded = false
           onOpenAdminPanel()
         },
-        onCheckUpdates = onCheckUpdates,
+        onCheckUpdates = {
+          menuExpanded = false
+          onCheckUpdates()
+        },
         onOpenMoreMenu = { menuExpanded = true },
         onDismissMoreMenu = { menuExpanded = false },
+        onToggleLanguage = {
+          menuExpanded = false
+          onToggleLanguage()
+        },
         onToggleTheme = {
           menuExpanded = false
           onToggleTheme()
@@ -698,13 +720,10 @@ fun ContactsDirectoryScreen(
   if (showSecurityInfoDialog) {
     AlertDialog(
       onDismissRequest = { showSecurityInfoDialog = false },
-      title = { Text("දත්ත ආරක්ෂාව සහ Offline සීමාවන්", color = neo.textPrimary) },
+      title = { Text(stringResource(R.string.security_dialog_title), color = neo.textPrimary) },
       text = {
         Text(
-          text =
-            "1. මෙම App එක තුළ නිලධාරීන්ගේ Rank/Reg.No/Name සහ Mobile Number පමණක් ගබඩා වේ.\n\n" +
-              "2. සියලුම සත්‍යාපිත පරිශීලකයින්ට (USER) නාමාවලිය කියවීමේ ප්‍රවේශය හිමිවන අතර සම්බන්ධතා එකතු කිරීම හා වෙනස් කිරීම ADMIN හට පමණි.\n\n" +
-              "3. දුරකථනය වෙනත් පුද්ගලයෙකුට භාර දීමට පෙර Logout වී App Data Clear කිරීම හෝ Uninstall කිරීම අනිවාර්යයෙන් සිදු කරන්න.",
+          text = stringResource(R.string.security_dialog_body),
           style = MaterialTheme.typography.bodyMedium,
         )
       },
@@ -713,7 +732,7 @@ fun ContactsDirectoryScreen(
           onClick = { showSecurityInfoDialog = false },
           modifier = Modifier.heightIn(min = 48.dp),
         ) {
-          Text("හරි")
+          Text(stringResource(R.string.action_ok))
         }
       },
     )
@@ -790,11 +809,11 @@ private fun SummaryStatsRow(
   val neo = LocalNeoColors.current
   val syncLabel =
     when (syncStatus) {
-      CloudSyncStatus.SYNCED -> "සජීවී"
-      CloudSyncStatus.SYNCING -> "Sync..."
-      CloudSyncStatus.PENDING_WRITES -> "පොරොත්තු"
-      CloudSyncStatus.OFFLINE_CACHE -> "Offline"
-      CloudSyncStatus.ERROR -> "දෝෂය"
+      CloudSyncStatus.SYNCED -> stringResource(R.string.stat_sync_live)
+      CloudSyncStatus.SYNCING -> stringResource(R.string.stat_sync_syncing)
+      CloudSyncStatus.PENDING_WRITES -> stringResource(R.string.stat_sync_pending)
+      CloudSyncStatus.OFFLINE_CACHE -> stringResource(R.string.stat_sync_offline)
+      CloudSyncStatus.ERROR -> stringResource(R.string.stat_sync_error)
     }
   val syncIcon =
     when (syncStatus) {
@@ -929,36 +948,36 @@ private fun SyncStatusCard(
     when (syncStatus) {
       CloudSyncStatus.SYNCED ->
         Quad(
-          "සියල්ල සමමුහුර්තයි",
-          "නිලධාරී සම්බන්ධතා $totalCount Cloud හා යාවත්කාලීනයි",
+          stringResource(R.string.sync_synced_title),
+          stringResource(R.string.sync_synced_subtitle, totalCount),
           StatusSuccess,
           neo.statusInfoBg,
         )
       CloudSyncStatus.SYNCING ->
         Quad(
           stringResource(R.string.sync_syncing),
-          "Cloud දත්ත පරීක්ෂා කරමින් පවතී ($displayedCount)",
+          stringResource(R.string.sync_syncing_subtitle, displayedCount),
           StatusInfo,
           neo.statusInfoBg,
         )
       CloudSyncStatus.PENDING_WRITES ->
         Quad(
-          "Pending Writes",
-          "අන්තර්ජාලය ලැබුණු වහාම Cloud වෙත සුරැකේ",
+          stringResource(R.string.sync_pending),
+          stringResource(R.string.sync_pending_subtitle),
           StatusWarning,
           neo.statusWarningBg,
         )
       CloudSyncStatus.OFFLINE_CACHE ->
         Quad(
           stringResource(R.string.sync_offline),
-          "පෙර Cache වූ නිලධාරී දත්ත ($totalCount) පෙන්වයි",
+          stringResource(R.string.sync_offline_subtitle, totalCount),
           StatusWarning,
           neo.statusWarningBg,
         )
       CloudSyncStatus.ERROR ->
         Quad(
           stringResource(R.string.sync_error),
-          "Cloud සම්බන්ධතාව පරීක්ෂා කරන්න",
+          stringResource(R.string.sync_error_subtitle),
           StatusError,
           neo.statusErrorBg,
         )
@@ -1154,7 +1173,9 @@ private fun ContactsBottomNavigationBar(
   availableUpdateBanner: GitHubReleaseInfo?,
   menuExpanded: Boolean,
   isDarkTheme: Boolean,
+  currentLanguage: AppLanguage,
   onContactsTab: () -> Unit,
+  onOpenRegisteredUsers: () -> Unit,
   onOpenCsvImport: () -> Unit,
   onAddContact: () -> Unit,
   onOpenProfile: () -> Unit,
@@ -1162,6 +1183,7 @@ private fun ContactsBottomNavigationBar(
   onCheckUpdates: () -> Unit,
   onOpenMoreMenu: () -> Unit,
   onDismissMoreMenu: () -> Unit,
+  onToggleLanguage: () -> Unit,
   onToggleTheme: () -> Unit,
   onShowSecurityInfo: () -> Unit,
   onLogout: () -> Unit,
@@ -1210,7 +1232,23 @@ private fun ContactsBottomNavigationBar(
           )
 
           Spacer(modifier = Modifier.width(68.dp))
+
+          BottomNavItem(
+            icon = Icons.Filled.Group,
+            label = stringResource(R.string.nav_users),
+            isSelected = false,
+            onClick = onOpenRegisteredUsers,
+            modifier = Modifier.weight(1f).testTag("registered_users_nav_button"),
+          )
         } else {
+          BottomNavItem(
+            icon = Icons.Filled.Group,
+            label = stringResource(R.string.nav_users),
+            isSelected = false,
+            onClick = onOpenRegisteredUsers,
+            modifier = Modifier.weight(1f).testTag("registered_users_nav_button"),
+          )
+
           BottomNavItem(
             icon = Icons.Filled.Person,
             label = stringResource(R.string.nav_profile),
@@ -1218,16 +1256,16 @@ private fun ContactsBottomNavigationBar(
             onClick = onOpenProfile,
             modifier = Modifier.weight(1f).testTag("profile_nav_button"),
           )
-        }
 
-        BottomNavItem(
-          icon = Icons.Filled.SystemUpdate,
-          label = stringResource(R.string.nav_updates),
-          isSelected = false,
-          hasBadge = availableUpdateBanner != null,
-          onClick = onCheckUpdates,
-          modifier = Modifier.weight(1f).testTag("update_check_menu_button"),
-        )
+          BottomNavItem(
+            icon = Icons.Filled.SystemUpdate,
+            label = stringResource(R.string.nav_updates),
+            isSelected = false,
+            hasBadge = availableUpdateBanner != null,
+            onClick = onCheckUpdates,
+            modifier = Modifier.weight(1f).testTag("update_check_menu_button"),
+          )
+        }
 
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
           BottomNavItem(
@@ -1248,7 +1286,19 @@ private fun ContactsBottomNavigationBar(
                 onClick = onOpenAdminPanel,
                 modifier = Modifier.testTag("admin_panel_menu_button"),
               )
+              DropdownMenuItem(
+                text = { Text(stringResource(R.string.title_updates)) },
+                leadingIcon = { Icon(Icons.Filled.SystemUpdate, contentDescription = null) },
+                onClick = onCheckUpdates,
+                modifier = Modifier.testTag("update_check_menu_button"),
+              )
             }
+            DropdownMenuItem(
+              text = { Text(stringResource(R.string.title_registered_users)) },
+              leadingIcon = { Icon(Icons.Filled.Group, contentDescription = null) },
+              onClick = onOpenRegisteredUsers,
+              modifier = Modifier.testTag("registered_users_menu_button"),
+            )
             DropdownMenuItem(
               text = { Text(stringResource(R.string.title_profile)) },
               leadingIcon = { Icon(Icons.Filled.Person, contentDescription = null) },
@@ -1257,7 +1307,21 @@ private fun ContactsBottomNavigationBar(
             )
             DropdownMenuItem(
               text = {
-                Text(if (isDarkTheme) "දිවා තේමාව (Light Mode)" else "රාත්‍රී තේමාව (Dark Mode)")
+                val targetLabel =
+                  if (currentLanguage == AppLanguage.SINHALA) stringResource(R.string.language_english)
+                  else stringResource(R.string.language_sinhala)
+                Text("${stringResource(R.string.language_switch_description)}: $targetLabel")
+              },
+              leadingIcon = { Icon(Icons.Filled.Language, contentDescription = null) },
+              onClick = onToggleLanguage,
+              modifier = Modifier.testTag("language_menu_button"),
+            )
+            DropdownMenuItem(
+              text = {
+                Text(
+                  if (isDarkTheme) stringResource(R.string.theme_light_mode)
+                  else stringResource(R.string.theme_dark_mode)
+                )
               },
               leadingIcon = {
                 Icon(
@@ -1268,7 +1332,7 @@ private fun ContactsBottomNavigationBar(
               onClick = onToggleTheme,
             )
             DropdownMenuItem(
-              text = { Text("දත්ත ආරක්ෂණ උපදෙස්") },
+              text = { Text(stringResource(R.string.menu_security_info)) },
               leadingIcon = { Icon(Icons.Filled.Shield, contentDescription = null) },
               onClick = onShowSecurityInfo,
             )
@@ -1403,7 +1467,12 @@ private fun dialOfficer(context: Context, mobileNumber: String) {
   try {
     context.startActivity(intent)
   } catch (_: ActivityNotFoundException) {
-    Toast.makeText(context, context.getString(R.string.no_dialer_app), Toast.LENGTH_SHORT).show()
+    Toast.makeText(
+        context,
+        LanguageManager.getString(context, R.string.no_dialer_app),
+        Toast.LENGTH_SHORT,
+      )
+      .show()
   }
 }
 
@@ -1417,6 +1486,11 @@ private fun messageOfficer(context: Context, mobileNumber: String) {
   try {
     context.startActivity(intent)
   } catch (_: ActivityNotFoundException) {
-    Toast.makeText(context, context.getString(R.string.no_sms_app), Toast.LENGTH_SHORT).show()
+    Toast.makeText(
+        context,
+        LanguageManager.getString(context, R.string.no_sms_app),
+        Toast.LENGTH_SHORT,
+      )
+      .show()
   }
 }

@@ -5,6 +5,8 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.R
+import com.example.config.LanguageManager
 import com.example.csv.CsvImportProgress
 import com.example.csv.CsvParseResult
 import com.example.csv.CsvPreviewSummary
@@ -42,8 +44,13 @@ class ContactsViewModel(
   appContext: Context? = null,
 ) : ViewModel() {
 
+  private val appCtx = appContext?.applicationContext
   private val adminAuditPrefs =
-    appContext?.applicationContext?.getSharedPreferences(ADMIN_AUDIT_PREFS, Context.MODE_PRIVATE)
+    appCtx?.getSharedPreferences(ADMIN_AUDIT_PREFS, Context.MODE_PRIVATE)
+
+  private fun str(resId: Int, fallback: String): String {
+    return appCtx?.let { LanguageManager.getString(it, resId) } ?: fallback
+  }
 
   private val _searchQuery = MutableStateFlow("")
   val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -96,9 +103,15 @@ class ContactsViewModel(
         val msg =
           when (firestoreException?.code) {
             FirebaseFirestoreException.Code.PERMISSION_DENIED ->
-              "අනුමැතිය නොමැත — සම්බන්ධතා කියවීමට පෙර ඔබගේ විද්‍යුත් තැපෑල සත්‍යාපනය කර ඇති බව තහවුරු කරන්න."
-            FirebaseFirestoreException.Code.UNAVAILABLE -> "අන්තර්ජාල සම්බන්ධතාව පරීක්ෂා කරන්න."
-            else -> error.localizedMessage ?: "සම්බන්ධතා ලබා ගැනීමේදී දෝෂයක් ඇති විය."
+              str(
+                R.string.contacts_load_permission_error,
+                "Permission denied — verify your email address before reading contacts.",
+              )
+            FirebaseFirestoreException.Code.UNAVAILABLE ->
+              str(R.string.error_check_internet, "Check your internet connection.")
+            else ->
+              error.localizedMessage
+                ?: str(R.string.contacts_load_failed, "Unable to load contacts.")
           }
         emit(ContactsUiState.Error(msg))
       }
@@ -125,7 +138,8 @@ class ContactsViewModel(
 
   fun openAddContact(isAdmin: Boolean) {
     if (!isAdmin) {
-      _actionMessage.value = "නව සම්බන්ධතා එකතු කළ හැක්කේ පරිපාලක (Admin) හට පමණි."
+      _actionMessage.value =
+        str(R.string.admin_only_add_error, "Only administrators can add contacts.")
       return
     }
     _formState.value = ContactFormState(isVisible = true, editingContact = null)
@@ -133,7 +147,8 @@ class ContactsViewModel(
 
   fun openEditContact(isAdmin: Boolean, contact: OfficerContact) {
     if (!isAdmin) {
-      _actionMessage.value = "සම්බන්ධතා සංස්කරණය කළ හැක්කේ පරිපාලක (Admin) හට පමණි."
+      _actionMessage.value =
+        str(R.string.admin_only_edit_error, "Only administrators can edit contacts.")
       return
     }
     _formState.value = ContactFormState(isVisible = true, editingContact = contact)
@@ -148,14 +163,18 @@ class ContactsViewModel(
   fun saveContact(isAdmin: Boolean, displayName: String, mobileNumber: String) {
     if (!isAdmin) {
       _formState.value = ContactFormState()
-      _actionMessage.value = "පරිපාලක (Admin) අවසර නොමැතිව සම්බන්ධතා වෙනස් කළ නොහැක."
+      _actionMessage.value =
+        str(R.string.admin_only_save_error, "Administrator privileges are required.")
       return
     }
     val current = _formState.value
     if (current.isSaving) return
     val cleanName = displayName.trim()
     if (cleanName.isEmpty()) {
-      _formState.value = current.copy(errorMessage = "නිලය, රෙජිස්ටර් අංකය සහ නම අනිවාර්ය වේ.")
+      _formState.value =
+        current.copy(
+          errorMessage = str(R.string.error_name_required, "Rank, Reg.No and Name are required.")
+        )
       return
     }
 
@@ -175,15 +194,15 @@ class ContactsViewModel(
           _actionMessage.value =
             if (editing == null) {
               if (networkMonitor.isCurrentlyOnline()) {
-                "නව සම්බන්ධතාව Cloud වෙත සුරකින ලදී."
+                str(R.string.contact_added_online, "Contact saved to Cloud.")
               } else {
-                "සුරකින ලදී (අන්තර්ජාලය ලැබුණු පසු Cloud Sync වේ)."
+                str(R.string.contact_added_offline, "Saved locally (will sync when online).")
               }
             } else {
               if (networkMonitor.isCurrentlyOnline()) {
-                "සම්බන්ධතාව යාවත්කාලීන කරන ලදී."
+                str(R.string.contact_updated_online, "Contact updated.")
               } else {
-                "යාවත්කාලීන කරන ලදී (අන්තර්ජාලය ලැබුණු පසු Cloud Sync වේ)."
+                str(R.string.contact_updated_offline, "Updated locally (will sync when online).")
               }
             }
         }
@@ -191,7 +210,8 @@ class ContactsViewModel(
           _formState.value =
             _formState.value.copy(
               isSaving = false,
-              errorMessage = err.message ?: "සුරැකීම අසාර්ථක විය.",
+              errorMessage =
+                err.message ?: str(R.string.contact_save_failed, "Failed to save contact."),
             )
         }
     }
@@ -218,9 +238,17 @@ class ContactsViewModel(
           try {
             contentResolver.openInputStream(uri)?.use { stream ->
               OfficerCsvParser.parse(stream)
-            } ?: CsvParseResult.Error("තෝරාගත් CSV ගොනුව විවෘත කිරීමට නොහැකි විය.")
+            }
+              ?: CsvParseResult.Error(
+                message = str(R.string.csv_open_failed, "Unable to open selected CSV file."),
+                messageResId = R.string.csv_open_failed,
+              )
           } catch (e: Exception) {
-            CsvParseResult.Error("CSV ගොනුව කියවීමේදී දෝෂයක් ඇති විය: ${e.localizedMessage ?: ""}")
+            val fallback = str(R.string.csv_read_failed, "Failed to read CSV file.")
+            val detail = e.localizedMessage?.takeIf { it.isNotBlank() }
+            CsvParseResult.Error(
+              message = if (detail != null) "$fallback ($detail)" else fallback
+            )
           }
         }
       _csvParseResult.value = result
@@ -230,7 +258,8 @@ class ContactsViewModel(
 
   fun startCsvImport(isAdmin: Boolean, summary: CsvPreviewSummary) {
     if (!isAdmin) {
-      _actionMessage.value = "CSV Import සිදු කළ හැක්කේ පරිපාලක (Admin) හට පමණි."
+      _actionMessage.value =
+        str(R.string.admin_only_csv_error, "Only administrators can perform CSV imports.")
       return
     }
     if (_csvImportProgress.value.isImporting) return

@@ -1,13 +1,13 @@
 # Google Sign-In සැකසුම් මාර්ගෝපදේශය (GOOGLE_SIGNIN_SETUP_SI.md)
 
-Kegalle Police Officer's Contact App v1.2.1 හි **Continue with Google** ක්‍රියාත්මක කිරීම සඳහා Jetpack Credential Manager සහ Google ID Token සත්‍යාපනය භාවිත කෙරේ.
+Kegalle Police Officer's Contact App v1.2.0 හි **Continue with Google** ක්‍රියාත්මක කිරීම සඳහා Jetpack Credential Manager සහ Google ID Token සත්‍යාපනය භාවිත කෙරේ.
 
 ## 1. Release සහ Debug SHA-1 / SHA-256 Fingerprints ලබාගැනීම
 
 ඔබගේ Release Keystore (`my-upload-key.jks` හෝ `kegalle-release.jks`) සහ Debug Keystore සඳහා Fingerprints ලබාගන්න:
 
 ```bash
-keytool -list -v -keystore kegalle-release.jks -alias kegallecontacts
+keytool -list -v -keystore kegalle-release.jks -alias upload
 ```
 
 Output එකෙන් **SHA1** සහ **SHA256** අගයන් පිටපත් කරගන්න.

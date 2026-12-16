@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kegalle Contacts</string>
+    <string name="app_full_title">Kegalle Police Officer\'s Contacts</string>
+    <string name="app_subtitle">Kegalle Police Division Officer Contact Directory</string>
+
+    <!-- Language Selection -->
+    <string name="language_label">Language (භාෂාව)</string>
+    <string name="language_sinhala">සිංහල</string>
+    <string name="language_english">English</string>
+    <string name="language_short_si">සිං</string>
+    <string name="language_short_en">EN</string>
+    <string name="language_switch_description">Switch Language</string>
+
+    <!-- Navigation & Screen Titles -->
+    <string name="title_contacts">Officer Contacts</string>
+    <string name="title_registered_users">Registered Users</string>
+    <string name="title_login">Officer Sign In</string>
+    <string name="title_add_contact">Add Contact</string>
+    <string name="title_edit_contact">Edit Contact</string>
+    <string name="title_csv_import">CSV Import</string>
+    <string name="title_updates">Check for Updates</string>
+    <string name="title_setup_required">Firebase Setup Required</string>
+    <string name="title_register">Create New Account</string>
+    <string name="title_verify_email">Email Verification</string>
+    <string name="title_profile">My Profile</string>
+    <string name="title_admin_dashboard">Admin Dashboard</string>
+
+    <!-- Search & Contact Actions -->
+    <string name="search_hint">Search (Rank, Reg.No, Name, Phone)</string>
+    <string name="search_users_hint">Search (Name or Mobile Number)</string>
+    <string name="clear_search">Clear Search</string>
+    <string name="action_call">Call Officer</string>
+    <string name="action_message">Send SMS</string>
+    <string name="action_edit">Edit Contact</string>
+    <string name="action_add_contact">Add Contact</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_close">Close</string>
+    <string name="action_ok">OK</string>
+    <string name="action_send">Send</string>
+    <string name="action_logout">Sign Out</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_back">Back</string>
+    <string name="action_install">Install</string>
+
+    <!-- Form Labels & Hints -->
+    <string name="label_display_name">Rank Reg.No Name</string>
+    <string name="hint_display_name">e.g., PC 45120 K.P. Saman</string>
+    <string name="label_mobile_number">Mobile Number (Optional)</string>
+    <string name="hint_mobile_number">e.g., 0712345678 or +94712345678</string>
+    <string name="label_full_name">Full Name</string>
+    <string name="label_mobile_required">Mobile Phone Number</string>
+    <string name="hint_mobile_short">e.g., 0712345678</string>
+    <string name="label_email">Email Address</string>
+    <string name="label_password">Password</string>
+    <string name="label_password_min">Password (minimum 6 characters)</string>
+    <string name="label_confirm_password">Confirm Password</string>
+    <string name="action_login">Sign In</string>
+    <string name="action_register">Create Account</string>
+    <string name="error_name_required">Rank, Registration Number, and Name are required.</string>
+    <string name="no_mobile_number">No mobile number listed</string>
+    <string name="no_dialer_app">No phone dialer app found on this device.</string>
+    <string name="no_sms_app">No SMS messaging app found on this device.</string>
+    <string name="show_password">Show password</string>
+    <string name="hide_password">Hide password</string>
+
+    <!-- Auth, Registration & Verification -->
+    <string name="auth_admin_only_note">All verified users can read the officer directory. Adding and editing officer records is restricted to Admins.</string>
+    <string name="auth_or_email">or with Email</string>
+    <string name="auth_brand_footer">KEGALLE POLICE</string>
+    <string name="action_continue_google">Continue with Google</string>
+    <string name="action_create_account">Create a New Account</string>
+    <string name="action_forgot_password">Forgot Password?</string>
+    <string name="already_have_account">Already have an account? Sign In</string>
+    <string name="register_subtitle">Standard user accounts (USER) are activated automatically once your email address is verified.</string>
+    <string name="forgot_password_title">Reset Password</string>
+    <string name="forgot_password_desc">Enter your registered email address. A password reset link will be sent to that address.</string>
+    <string name="forgot_password_sent">A password reset link has been sent to %1$s.</string>
+    <string name="forgot_password_failed">Could not send the password reset email.</string>
+    <string name="verify_email_instructions">Before accessing the directory, please click the verification link sent to %1$s. Check your Spam or Junk folder if you do not see it in your inbox.</string>
+    <string name="verify_email_check_button">I Verified My Email — Continue</string>
+    <string name="verify_email_resend_button">Resend Verification Email</string>
+    <string name="verify_email_switch_account">Sign in with another account</string>
+    <string name="verify_email_pending_notice">Please verify your email address before accessing the directory.</string>
+    <string name="verify_email_sent_notice">A verification link was sent to %1$s. Click the link, then tap Continue.</string>
+    <string name="verify_email_send_failed">Account created, but sending the verification email failed: %1$s</string>
+    <string name="verify_email_not_yet">Your email address is not verified yet. Please check your Inbox or Spam folder and click the link.</string>
+    <string name="verify_email_resent">A new verification email has been sent to %1$s.</string>
+    <string name="verify_check_failed">Failed to check email verification status.</string>
+    <string name="verify_resend_failed">Failed to resend verification email.</string>
+    <string name="phone_otp_chip">Phone OTP</string>
+    <string name="phone_otp_dialog_title">Phone OTP (Spark Plan)</string>
+    <string name="phone_otp_notice">Phone OTP (SMS) sign-in is designed as an optional extension. Since this project uses the Firebase Spark plan, production SMS OTP requires the Blaze plan and Play Integrity setup. Please sign in using Google or Email/Password.</string>
+
+    <!-- Validation & Auth Errors -->
+    <string name="error_firebase_not_configured">Firebase configuration is incomplete.</string>
+    <string name="error_name_empty">Please enter your full name.</string>
+    <string name="error_name_too_short">Name must be at least 2 characters long.</string>
+    <string name="error_name_too_long">Name must be under 200 characters.</string>
+    <string name="error_email_empty">Please enter an email address.</string>
+    <string name="error_email_invalid">Please enter a valid email address.</string>
+    <string name="error_mobile_empty">Please enter a mobile phone number.</string>
+    <string name="error_mobile_too_long">Mobile number must be under 40 characters.</string>
+    <string name="error_mobile_chars">Use only digits and the + prefix for the mobile number.</string>
+    <string name="error_mobile_invalid">Please enter a valid mobile number (e.g., 0712345678 or +94712345678).</string>
+    <string name="error_password_empty">Please enter a password.</string>
+    <string name="error_password_short">Password must be at least 6 characters long.</string>
+    <string name="error_confirm_password_empty">Please confirm your password.</string>
+    <string name="error_password_mismatch">Passwords do not match.</string>
+    <string name="error_login_failed">Sign in failed.</string>
+    <string name="error_register_failed">Account creation failed.</string>
+    <string name="error_login_requires_internet">Check your internet connection. Internet access is required to sign in.</string>
+    <string name="error_register_requires_internet">Internet connection is required to create an account.</string>
+    <string name="error_google_requires_internet">Internet connection is required to sign in with Google.</string>
+    <string name="error_google_not_configured">Google Sign-In is not configured (GOOGLE_WEB_CLIENT_ID is required).</string>
+    <string name="error_google_no_activity">Unable to start Google Sign-In from the current context.</string>
+    <string name="error_google_empty_token">Google sign-in token was empty.</string>
+    <string name="error_google_unexpected_credential">Unexpected Google credential type received.</string>
+    <string name="error_google_no_credential">No Google account was found on this device or Google Sign-In configuration needs attention.</string>
+    <string name="error_google_signin_failed">Google Sign-In failed.</string>
+    <string name="error_no_active_session">No active user session found.</string>
+    <string name="error_login_required">Sign in is required.</string>
+    <string name="error_weak_password">Password is too weak — please use at least 6 characters.</string>
+    <string name="error_email_collision">An account with this email already exists. Please use Sign In instead.</string>
+    <string name="error_invalid_credentials">Invalid email address or password.</string>
+    <string name="error_too_many_requests">Too many attempts. Please wait a moment and try again.</string>
+    <string name="error_session_expired">Your session has expired. Please sign in again.</string>
+    <string name="error_permission_denied">Permission denied — you do not have access to perform this action.</string>
+    <string name="error_not_authorized">Not authorized</string>
+    <string name="error_access_revoked">Access denied — your access permission has been revoked. Please contact an administrator.</string>
+    <string name="error_account_inactive">Not authorized — please sign in again.</string>
+    <string name="error_check_internet">Please check your internet connection</string>
+    <string name="error_generic_try_again">Something went wrong. Please try again shortly.</string>
+
+    <!-- Profile, Consent & Admin Dashboard -->
+    <string name="provider_google">Google Account</string>
+    <string name="provider_email">Email / Password</string>
+    <string name="provider_phone">Phone OTP</string>
+    <string name="role_admin">ADMIN</string>
+    <string name="role_user">USER</string>
+    <string name="default_officer_fallback">Officer</string>
+    <string name="profile_uid_admin_label">Admin Reference ID</string>
+    <string name="profile_uid_copied">Copied to clipboard.</string>
+    <string name="action_copy">Copy</string>
+    <string name="profile_directory_consent_label">Allow other app users to see my name and phone number.</string>
+    <string name="profile_directory_consent_desc">When enabled, only your full name and mobile number are visible to verified app users in the Registered Users directory. Your email address and private account details are never shown.</string>
+    <string name="profile_directory_consent_requires_internet">Internet connection is required to update your public directory visibility.</string>
+    <string name="profile_updated_success">Your profile has been updated successfully.</string>
+    <string name="profile_save_failed">Failed to save profile changes.</string>
+    <string name="profile_mobile_prompt">Add your mobile number to your profile</string>
+    <string name="admin_officers_count_label">Officer Contacts</string>
+    <string name="admin_users_count_label">Registered Users</string>
+    <string name="admin_last_csv_title">Last CSV Import Summary</string>
+    <string name="admin_last_csv_body">Saved: %1$d / %2$d (Preserved Numbers: %3$d)\nTime: %4$s</string>
+    <string name="admin_csv_button">Import Officers from CSV</string>
+    <string name="admin_release_check_with_update">Latest GitHub Release (v%1$s)</string>
+    <string name="admin_release_check_current">Check GitHub Releases (v%1$s)</string>
+    <string name="admin_role_footer">Administrator roles are managed exclusively via Firebase Console. Publish official releases following RELEASE_GUIDE_SI.md.</string>
+    <string name="admin_only_add_error">Only administrators (Admin) can add new contacts.</string>
+    <string name="admin_only_edit_error">Only administrators (Admin) can edit contacts.</string>
+    <string name="admin_only_save_error">Administrator privileges are required to modify contacts.</string>
+    <string name="admin_only_csv_error">Only administrators (Admin) can perform CSV imports.</string>
+    <string name="admin_only_stats_error">Administrator permissions are required.</string>
+
+    <!-- Registered Users Directory -->
+    <string name="registered_users_subtitle">Consented Users (%1$d)</string>
+    <string name="registered_users_privacy_notice">Only users who explicitly enabled directory sharing in their Profile appear here.</string>
+    <string name="registered_users_empty">No users have opted into the public directory yet.</string>
+    <string name="registered_users_search_empty">No registered users match your search.</string>
+    <string name="registered_users_loading">Loading registered users…</string>
+    <string name="registered_users_error">Unable to load registered users right now.</string>
+    <string name="registered_users_manage_consent">My Profile Settings</string>
+
+    <!-- Directory Dashboard & Navigation -->
+    <string name="header_all_contacts">All Contacts</string>
+    <string name="header_identity_subtitle">%1$d Officers • %2$s</string>
+    <string name="header_count_only">%1$d Officers</string>
+    <string name="contacts_section_count">Contacts (%1$d)</string>
+    <string name="filter_missing_chip">Missing Mobile ×</string>
+    <string name="sort_az">A-Z</string>
+    <string name="sort_za">Z-A</string>
+    <string name="stat_all_contacts">Total</string>
+    <string name="stat_missing_mobile">No Phone</string>
+    <string name="stat_last_sync">Cloud Sync</string>
+    <string name="stat_sync_live">Live</string>
+    <string name="stat_sync_syncing">Syncing</string>
+    <string name="stat_sync_pending">Pending</string>
+    <string name="stat_sync_offline">Offline</string>
+    <string name="stat_sync_error">Error</string>
+    <string name="nav_contacts">Contacts</string>
+    <string name="nav_users">Users</string>
+    <string name="nav_csv_import">CSV</string>
+    <string name="nav_updates">Updates</string>
+    <string name="nav_profile">Profile</string>
+    <string name="nav_admin">Admin</string>
+    <string name="nav_more">More</string>
+    <string name="toggle_theme">Switch Theme</string>
+    <string name="theme_light_mode">Light Mode</string>
+    <string name="theme_dark_mode">Dark Mode</string>
+    <string name="menu_security_info">Data Security Info</string>
+    <string name="security_dialog_title">Data Security &amp; Offline Limits</string>
+    <string name="security_dialog_body">1. The official directory stores only Rank/Reg.No/Name and Mobile Number.\n\n2. All verified users (USER) can view the directory, while adding and editing officer contacts is restricted to ADMIN.\n\n3. Your name and mobile number appear in Registered Users only if you explicitly enable sharing in your Profile.\n\n4. Always Sign Out and clear app data or uninstall before handing your phone to someone else.</string>
+
+    <!-- Cloud Sync Status & Repository Messages -->
+    <string name="sync_label">Cloud Sync</string>
+    <string name="sync_synced">Cloud Sync Complete</string>
+    <string name="sync_synced_title">Everything is Synced</string>
+    <string name="sync_synced_subtitle">%1$d officer contacts are up to date with Cloud</string>
+    <string name="sync_syncing">Syncing…</string>
+    <string name="sync_syncing_subtitle">Checking Cloud data (%1$d)</string>
+    <string name="sync_pending">Pending Writes</string>
+    <string name="sync_pending_subtitle">Changes will sync automatically once online</string>
+    <string name="sync_offline">Offline Mode</string>
+    <string name="sync_offline_subtitle">Showing %1$d cached officer records</string>
+    <string name="sync_error">Cloud Sync Error</string>
+    <string name="sync_error_subtitle">Please check your Cloud connection</string>
+    <string name="contact_added_online">New contact saved to Cloud.</string>
+    <string name="contact_added_offline">Saved locally (will sync to Cloud once online).</string>
+    <string name="contact_updated_online">Contact updated successfully.</string>
+    <string name="contact_updated_offline">Updated locally (will sync to Cloud once online).</string>
+    <string name="contact_save_failed">Failed to save contact.</string>
+    <string name="contact_invalid_id">Invalid Contact ID.</string>
+    <string name="contacts_load_permission_error">Permission denied — please verify your email address before reading contacts.</string>
+    <string name="contacts_load_failed">Unable to load contacts.</string>
+
+    <!-- CSV Import -->
+    <string name="csv_select_file">Select CSV File</string>
+    <string name="csv_confirm_import">Import to Cloud</string>
+    <string name="csv_do_not_close">Do not close the app until the import completes.</string>
+    <string name="csv_requires_internet">Internet connection is required for CSV Import. Please check your connection.</string>
+    <string name="csv_format_title">CSV Format &amp; Data Privacy</string>
+    <string name="csv_format_rules">• Required columns: \"Rank Reg.No Name\" and \"Mobile Number\" only.\n• ID, NIC Number, Branch, Duty Detail, Status, and other columns are never saved to Cloud.\n• Leading zeros and +94 prefixes in Mobile Number are preserved as text.\n• Existing valid phone numbers are never erased by blank CSV phone cells.</string>
+    <string name="csv_parsing">Parsing CSV file…</string>
+    <string name="csv_preview_title">Import Preview</string>
+    <string name="csv_metric_total">Total Rows</string>
+    <string name="csv_metric_valid">Valid Unique Records</string>
+    <string name="csv_metric_missing_mobile">Missing Mobile Numbers</string>
+    <string name="csv_metric_missing_name">Missing Names</string>
+    <string name="csv_metric_duplicates">Duplicate Names</string>
+    <string name="csv_metric_invalid">Invalid Records</string>
+    <string name="csv_ignored_columns">Ignored extra columns (not saved): %1$s</string>
+    <string name="csv_sample_records">Sample Records (first %1$d):</string>
+    <string name="csv_empty_mobile_tag">(empty number)</string>
+    <string name="csv_retry_failed_count">Retry Failed Batches (%1$d)</string>
+    <string name="csv_uploading_batches">Uploading to Cloud (%1$d/%2$d batches)…</string>
+    <string name="csv_import_completed">CSV Import completed successfully!</string>
+    <string name="csv_import_partial_failed">CSV Import partially failed</string>
+    <string name="csv_import_progress_summary">Saved contacts: %1$d / %2$d\nPreserved existing numbers: %3$d</string>
+    <string name="csv_retry_failed_button">Retry Failed Batches</string>
+    <string name="csv_import_prompt_empty">Import Officer Contacts via CSV</string>
+    <string name="csv_open_failed">Unable to open the selected CSV file.</string>
+    <string name="csv_read_failed">Failed to read the CSV file.</string>
+    <string name="csv_error_empty_file">The CSV file is empty. Please choose a valid CSV file.</string>
+    <string name="csv_error_no_data">No records were found in the CSV file.</string>
+    <string name="csv_error_missing_headers">Required CSV columns missing: %1$s. Expected headers: \"Rank Reg.No Name, Mobile Number\"</string>
+    <string name="csv_error_header_only">CSV file contains only headers and no contact rows.</string>
+    <string name="csv_error_no_valid_rows">No valid rows found in the CSV file.</string>
+    <string name="csv_interrupted_offline">Internet connection was lost during CSV import.</string>
+
+    <!-- App Update & Setup -->
+    <string name="update_check_button">Check for Updates</string>
+    <string name="update_banner_chip">v%1$s Update</string>
+    <string name="update_current_version">Current Version</string>
+    <string name="update_latest_version">Latest Version</string>
+    <string name="update_available">Update Available</string>
+    <string name="update_not_available">You are using the latest version.</string>
+    <string name="update_checking">Checking GitHub Releases…</string>
+    <string name="update_release_notes_header">Release Notes:</string>
+    <string name="update_downloading">Downloading APK (%1$d%%)…</string>
+    <string name="update_verified_ready">APK verified and ready (v%1$s, code %2$d).</string>
+    <string name="update_permission_notice">Enable \'Install unknown apps\' in Android Settings and return to install the live update.</string>
+    <string name="update_permission_toast">Please enable \'Install unknown apps\' permission to install the update.</string>
+    <string name="update_download">Download APK</string>
+    <string name="update_install">Install Update</string>
+    <string name="update_grant_permission">Grant Install Permission</string>
+    <string name="update_github_not_configured">GitHub repository is not configured. Public GitHub Releases are required for update checks.</string>
+    <string name="update_not_found_404">No public GitHub Release found (404). Verify repository and release visibility.</string>
+    <string name="update_rate_limit_403">GitHub API rate limit reached (403). Please try again shortly.</string>
+    <string name="update_check_http_error">Update check failed (HTTP %1$d).</string>
+    <string name="update_parse_error">Unable to read GitHub Release data.</string>
+    <string name="update_check_failed">Update check failed.</string>
+    <string name="update_no_apk_asset">No APK file is attached to this release.</string>
+    <string name="update_download_http_error">APK download failed (HTTP %1$d).</string>
+    <string name="update_download_empty">Downloaded APK data is empty.</string>
+    <string name="update_download_failed">Failed to download the APK.</string>
+    <string name="update_invalid_apk">Downloaded APK file is invalid.</string>
+    <string name="update_corrupted_apk">Downloaded APK file could not be read.</string>
+    <string name="update_wrong_package">APK package name mismatch (%1$s). Installation blocked.</string>
+    <string name="update_downgrade_blocked">Version downgrade blocked. New version code (%1$d) must exceed current code (%2$d).</string>
+    <string name="update_wrong_signature">APK signing certificate mismatch! Cannot install an APK signed with a different keystore.</string>
+    <string name="update_sha256_mismatch">APK SHA-256 checksum verification failed. File may be corrupted.</string>
+    <string name="update_settings_open_failed">Unable to open Android Settings.</string>
+    <string name="update_installer_open_failed">Unable to open the package installer.</string>
+
+    <!-- Setup Screen & Empty States -->
+    <string name="setup_description">Firebase configuration values must be provided before connecting this app to Firebase Cloud.</string>
+    <string name="setup_missing_keys_label">Required Configuration Values:</string>
+    <string name="setup_error_detail">Details: %1$s</string>
+    <string name="setup_instructions">Add FIREBASE_API_KEY, FIREBASE_APP_ID, and FIREBASE_PROJECT_ID in .env, local.properties, or GitHub Actions Secrets and rebuild.</string>
+    <string name="empty_contacts">No contacts found.</string>
+    <string name="loading_contacts">Loading contacts…</string>
+</resources>

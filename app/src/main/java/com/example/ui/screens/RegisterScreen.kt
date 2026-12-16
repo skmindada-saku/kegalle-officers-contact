@@ -52,6 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -62,6 +63,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.config.LanguageManager
 import com.example.data.AuthValidation
 import com.example.ui.components.Animated3DPoliceLogo
 import com.example.ui.components.NeoPillTextField
@@ -85,6 +87,7 @@ fun RegisterScreen(
 ) {
   BackHandler(enabled = !isLoading) { onBackToLogin() }
 
+  val context = LocalContext.current
   var fullName by rememberSaveable { mutableStateOf("") }
   var email by rememberSaveable { mutableStateOf("") }
   var mobileNumber by rememberSaveable { mutableStateOf("") }
@@ -98,13 +101,13 @@ fun RegisterScreen(
 
   fun attemptSubmit() {
     val validationError =
-      AuthValidation.validateFullName(fullName)
-        ?: AuthValidation.validateEmail(email)
-        ?: AuthValidation.validateMobileNumber(mobileNumber, required = true)
-        ?: AuthValidation.validatePassword(password)
-        ?: AuthValidation.validateConfirmPassword(password, confirmPassword)
+      AuthValidation.validateFullNameError(fullName)
+        ?: AuthValidation.validateEmailError(email)
+        ?: AuthValidation.validateMobileNumberError(mobileNumber, required = true)
+        ?: AuthValidation.validatePasswordError(password)
+        ?: AuthValidation.validateConfirmPasswordError(password, confirmPassword)
     if (validationError != null) {
-      localError = validationError
+      localError = LanguageManager.getString(context, validationError.resId)
       return
     }
     localError = null
@@ -166,7 +169,7 @@ fun RegisterScreen(
           textAlign = TextAlign.Center,
         )
         Text(
-          text = "සාමාන්‍ය පරිශීලක (USER) ගිණුම ස්වයංක්‍රීයව ලියාපදිංචි වේ. විද්‍යුත් තැපෑල සත්‍යාපනය අනිවාර්ය වේ.",
+          text = stringResource(R.string.register_subtitle),
           style = MaterialTheme.typography.bodyMedium,
           color = neo.textSecondary,
           textAlign = TextAlign.Center,
@@ -226,7 +229,7 @@ fun RegisterScreen(
             localError = null
             onClearError()
           },
-          placeholder = "සම්පූර්ණ නම (Full Name)",
+          placeholder = stringResource(R.string.label_full_name),
           leadingIcon = {
             Icon(Icons.Filled.Badge, contentDescription = null, tint = neo.textSecondary, modifier = Modifier.size(20.dp))
           },
@@ -260,7 +263,7 @@ fun RegisterScreen(
             localError = null
             onClearError()
           },
-          placeholder = "ජංගම දුරකථන අංකය (07XXXXXXXX)",
+          placeholder = stringResource(R.string.hint_mobile_short),
           leadingIcon = {
             Icon(Icons.Filled.Phone, contentDescription = null, tint = neo.textSecondary, modifier = Modifier.size(20.dp))
           },
@@ -277,7 +280,7 @@ fun RegisterScreen(
             localError = null
             onClearError()
           },
-          placeholder = "මුරපදය (අවම අක්ෂර 6)",
+          placeholder = stringResource(R.string.label_password_min),
           leadingIcon = {
             Icon(Icons.Filled.Lock, contentDescription = null, tint = neo.textSecondary, modifier = Modifier.size(20.dp))
           },
@@ -288,7 +291,9 @@ fun RegisterScreen(
             ) {
               Icon(
                 imageVector = if (passwordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                contentDescription = if (passwordVisible) "මුරපදය සඟවන්න" else "මුරපදය පෙන්වන්න",
+                contentDescription =
+                  if (passwordVisible) stringResource(R.string.hide_password)
+                  else stringResource(R.string.show_password),
                 tint = neo.textSecondary,
                 modifier = Modifier.size(20.dp),
               )
@@ -308,7 +313,7 @@ fun RegisterScreen(
             localError = null
             onClearError()
           },
-          placeholder = "මුරපදය තහවුරු කරන්න (Confirm Password)",
+          placeholder = stringResource(R.string.label_confirm_password),
           leadingIcon = {
             Icon(Icons.Filled.Lock, contentDescription = null, tint = neo.textSecondary, modifier = Modifier.size(20.dp))
           },
@@ -353,7 +358,7 @@ fun RegisterScreen(
               Spacer(modifier = Modifier.width(10.dp))
             }
             Text(
-              text = "ගිණුම සාදන්න (Register)",
+              text = stringResource(R.string.action_register),
               style = MaterialTheme.typography.titleMedium,
               color = Color.White,
               fontWeight = FontWeight.Bold,
@@ -378,7 +383,7 @@ fun RegisterScreen(
         }
 
         Text(
-          text = "දැනටමත් ගිණුමක් තිබේද? පිවිසෙන්න (Sign In)",
+          text = stringResource(R.string.already_have_account),
           style = MaterialTheme.typography.labelLarge,
           color = PoliceRoyalBlue,
           fontWeight = FontWeight.SemiBold,

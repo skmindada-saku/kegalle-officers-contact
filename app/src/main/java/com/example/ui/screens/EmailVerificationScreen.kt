@@ -124,8 +124,7 @@ fun EmailVerificationScreen(
         }
 
         Text(
-          text =
-            "නාමාවලියට ප්‍රවේශ වීමට පෙර $email වෙත එවූ සත්‍යාපන සබැඳිය (Verification Link) Click කරන්න. Inbox හි නොපෙනේ නම් Spam/Junk Folder පරීක්ෂා කරන්න.",
+          text = stringResource(R.string.verify_email_instructions, email),
           style = MaterialTheme.typography.bodyMedium,
           color = neo.textSecondary,
           textAlign = TextAlign.Center,
@@ -164,7 +163,7 @@ fun EmailVerificationScreen(
             Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
           }
           Spacer(modifier = Modifier.width(8.dp))
-          Text("මම Email සත්‍යාපනය කළා — ඉදිරියට යන්න")
+          Text(stringResource(R.string.verify_email_check_button))
         }
 
         OutlinedButton(
@@ -175,7 +174,7 @@ fun EmailVerificationScreen(
         ) {
           Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(18.dp))
           Spacer(modifier = Modifier.width(8.dp))
-          Text("සත්‍යාපන Email නැවත යවන්න")
+          Text(stringResource(R.string.verify_email_resend_button))
         }
 
         TextButton(
@@ -190,7 +189,7 @@ fun EmailVerificationScreen(
             modifier = Modifier.size(18.dp),
           )
           Spacer(modifier = Modifier.width(6.dp))
-          Text("වෙනත් ගිණුමකින් පිවිසෙන්න")
+          Text(stringResource(R.string.verify_email_switch_account))
         }
       }
     }

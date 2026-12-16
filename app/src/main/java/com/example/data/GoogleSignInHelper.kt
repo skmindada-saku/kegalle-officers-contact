@@ -11,7 +11,9 @@ import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
+import com.example.R
 import com.example.config.AppConfig
+import com.example.config.LanguageManager
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -39,15 +41,14 @@ object GoogleSignInHelper {
   suspend fun requestInteractiveGoogleIdToken(context: Context): GoogleCredentialFetchResult {
     if (!AppConfig.isGoogleSignInConfigured()) {
       return GoogleCredentialFetchResult.Failed(
-        "Google Sign-In සැකසීම සම්පූර්ණ නැත (GOOGLE_WEB_CLIENT_ID අවශ්‍ය වේ). " +
-          "GOOGLE_SIGNIN_SETUP_SI.md උපදෙස් අනුව Web Client ID සකසන්න."
+        LanguageManager.getString(context, R.string.error_google_not_configured)
       )
     }
 
     val activity =
       context.findActivity()
         ?: return GoogleCredentialFetchResult.Failed(
-          "Google පිවිසුම ආරම්භ කිරීමට Activity සන්දර්භය හමු නොවීය."
+          LanguageManager.getString(context, R.string.error_google_no_activity)
         )
 
     val credentialManager = CredentialManager.create(activity)
@@ -63,10 +64,14 @@ object GoogleSignInHelper {
         if (token.isNotBlank()) {
           GoogleCredentialFetchResult.Token(token)
         } else {
-          GoogleCredentialFetchResult.Failed("Google ID Token හිස් විය.")
+          GoogleCredentialFetchResult.Failed(
+            LanguageManager.getString(context, R.string.error_google_empty_token)
+          )
         }
       } else {
-        GoogleCredentialFetchResult.Failed("අනපේක්ෂිත Google Credential වර්ගයකි.")
+        GoogleCredentialFetchResult.Failed(
+          LanguageManager.getString(context, R.string.error_google_unexpected_credential)
+        )
       }
     } catch (e: GetCredentialCancellationException) {
       Log.w(TAG, "Google Sign-In cancelled or dismissed: ${e.message}", e)
@@ -76,17 +81,19 @@ object GoogleSignInHelper {
     } catch (e: NoCredentialException) {
       Log.w(TAG, "No Google credential available on device: ${e.message}", e)
       GoogleCredentialFetchResult.Failed(
-        "මෙම උපාංගයේ Google ගිණුමක් සොයාගත නොහැකි විය හෝ SHA-1/Web Client ID සැකසීම පරීක්ෂා කළ යුතුය."
+        LanguageManager.getString(context, R.string.error_google_no_credential)
       )
     } catch (e: GetCredentialException) {
       Log.e(TAG, "Credential Manager error during Google Sign-In", e)
+      val detail = e.localizedMessage ?: LanguageManager.getString(context, R.string.error_generic_try_again)
       GoogleCredentialFetchResult.Failed(
-        "Google පිවිසුමේ දෝෂයක්: ${e.localizedMessage ?: "නොදන්නා දෝෂයකි"}"
+        "${LanguageManager.getString(context, R.string.error_google_signin_failed)} ($detail)"
       )
     } catch (e: Exception) {
       Log.e(TAG, "Unexpected Google Sign-In failure", e)
+      val detail = e.localizedMessage ?: LanguageManager.getString(context, R.string.error_generic_try_again)
       GoogleCredentialFetchResult.Failed(
-        "Google පිවිසුම අසාර්ථක විය: ${e.localizedMessage ?: "නොදන්නා දෝෂයකි"}"
+        "${LanguageManager.getString(context, R.string.error_google_signin_failed)} ($detail)"
       )
     }
   }

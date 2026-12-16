@@ -2,8 +2,9 @@ package com.example.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.example.R
 import com.example.config.FirebaseBackendState
-import com.example.model.AuthProviderType
+import com.example.config.LanguageManager
 import com.example.model.AuthState
 import com.example.model.UserProfile
 import com.example.model.UserRole
@@ -17,6 +18,7 @@ import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.userProfileChangeRequest
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
@@ -39,8 +41,9 @@ class AuthRepository(
   private val backendState: FirebaseBackendState,
   private val networkMonitor: NetworkMonitor,
 ) {
+  private val appContext: Context = context.applicationContext
   private val draftPrefs: SharedPreferences =
-    context.applicationContext.getSharedPreferences(DRAFT_PREFS_NAME, Context.MODE_PRIVATE)
+    appContext.getSharedPreferences(DRAFT_PREFS_NAME, Context.MODE_PRIVATE)
   private val repoScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
   private val _authState = MutableStateFlow<AuthState>(AuthState.CheckingSession)
@@ -52,6 +55,16 @@ class AuthRepository(
 
   init {
     initializeSession()
+  }
+
+  private fun str(resId: Int, vararg args: Any): String =
+    LanguageManager.getString(appContext, resId, *args)
+
+  private fun clearSessionListeners() {
+    adminListener?.remove()
+    adminListener = null
+    profileListener?.remove()
+    profileListener = null
   }
 
   private fun initializeSession() {
@@ -84,6 +97,7 @@ class AuthRepository(
     if (networkMonitor.isCurrentlyOnline()) {
       try {
         currentUser.reload().await()
+        currentUser.getIdToken(true).await()
       } catch (e: CancellationException) {
         throw e
       } catch (_: Exception) {
@@ -93,11 +107,20 @@ class AuthRepository(
 
     val refreshed = auth.currentUser
     if (refreshed == null) {
+      clearSessionListeners()
       _authState.value = AuthState.Unauthenticated()
       return
     }
 
-    if (!isUserVerified(refreshed)) {
+    val decision =
+      AuthSessionPolicy.evaluateSignInGate(
+        signedInViaGoogle = false,
+        providerIds = refreshed.providerData.map { it.providerId },
+        isEmailVerified = refreshed.isEmailVerified,
+        phoneNumber = refreshed.phoneNumber,
+      )
+    if (decision == VerificationGateDecision.REQUIRE_EMAIL_VERIFICATION) {
+      clearSessionListeners()
       _authState.value =
         AuthState.EmailVerificationPending(
           uid = refreshed.uid,
@@ -107,52 +130,65 @@ class AuthRepository(
       return
     }
 
-    enterAuthenticatedSession(auth, firestore, refreshed, fetchAdminFromServer = false)
+    enterAuthenticatedSession(
+      auth = auth,
+      firestore = firestore,
+      user = refreshed,
+      fetchAdminFromServer = networkMonitor.isCurrentlyOnline(),
+    )
   }
 
   suspend fun signInWithEmail(email: String, password: String): Result<Unit> {
     val ready =
       backendState as? FirebaseBackendState.Ready
-        ?: return Result.failure(IllegalStateException("Firebase සැකසීම සම්පූර්ණ කර නොමැත."))
+        ?: return Result.failure(IllegalStateException(str(R.string.error_firebase_not_configured)))
 
     val cleanEmail = email.trim()
-    val emailErr = AuthValidation.validateEmail(cleanEmail)
-    if (emailErr != null) {
-      return Result.failure(IllegalArgumentException(emailErr))
+    AuthValidation.validateEmailError(cleanEmail)?.let { err ->
+      return Result.failure(IllegalArgumentException(str(err.resId)))
     }
     if (password.isEmpty()) {
-      return Result.failure(IllegalArgumentException("මුරපදය ඇතුළත් කරන්න."))
+      return Result.failure(IllegalArgumentException(str(R.string.error_password_empty)))
     }
     if (!networkMonitor.isCurrentlyOnline()) {
-      return Result.failure(
-        IllegalStateException("අන්තර්ජාල සම්බන්ධතාව පරීක්ෂා කරන්න. පිවිසීමට අන්තර්ජාලය අවශ්‍ය වේ.")
-      )
+      return Result.failure(IllegalStateException(str(R.string.error_login_requires_internet)))
     }
 
     return try {
+      clearSessionListeners()
+      mobilePromptDismissedForSession = false
       val authResult = ready.auth.signInWithEmailAndPassword(cleanEmail, password).await()
       val user =
-        authResult.user ?: return Result.failure(IllegalStateException("පිවිසීම අසාර්ථක විය."))
+        authResult.user ?: return Result.failure(IllegalStateException(str(R.string.error_login_failed)))
 
       try {
         user.reload().await()
+        user.getIdToken(true).await()
+      } catch (e: CancellationException) {
+        throw e
       } catch (_: Exception) {
       }
 
-      if (!isUserVerified(user)) {
+      val freshUser = ready.auth.currentUser ?: user
+      val decision =
+        AuthSessionPolicy.evaluateSignInGate(
+          signedInViaGoogle = false,
+          providerIds = freshUser.providerData.map { it.providerId },
+          isEmailVerified = freshUser.isEmailVerified,
+          phoneNumber = freshUser.phoneNumber,
+        )
+      if (decision == VerificationGateDecision.REQUIRE_EMAIL_VERIFICATION) {
         _authState.value =
           AuthState.EmailVerificationPending(
-            uid = user.uid,
-            email = user.email ?: cleanEmail,
-            displayName = user.displayName.orEmpty(),
-            statusMessage =
-              "පිවිසීමට පෙර ඔබගේ විද්‍යුත් තැපෑල සත්‍යාපනය (Verify Email) කළ යුතුය.",
+            uid = freshUser.uid,
+            email = freshUser.email ?: cleanEmail,
+            displayName = freshUser.displayName.orEmpty(),
+            statusMessage = str(R.string.verify_email_pending_notice),
           )
         return Result.success(Unit)
       }
 
-      mobilePromptDismissedForSession = false
-      enterAuthenticatedSession(ready.auth, ready.firestore, user, fetchAdminFromServer = true)
+      enterAuthenticatedSession(ready.auth, ready.firestore, freshUser, fetchAdminFromServer = true)
       Result.success(Unit)
     } catch (e: CancellationException) {
       throw e
@@ -170,28 +206,26 @@ class AuthRepository(
   ): Result<Unit> {
     val ready =
       backendState as? FirebaseBackendState.Ready
-        ?: return Result.failure(IllegalStateException("Firebase සැකසීම සම්පූර්ණ කර නොමැත."))
+        ?: return Result.failure(IllegalStateException(str(R.string.error_firebase_not_configured)))
 
-    AuthValidation.validateFullName(fullName)?.let {
-      return Result.failure(IllegalArgumentException(it))
+    AuthValidation.validateFullNameError(fullName)?.let { err ->
+      return Result.failure(IllegalArgumentException(str(err.resId)))
     }
-    AuthValidation.validateEmail(email)?.let {
-      return Result.failure(IllegalArgumentException(it))
+    AuthValidation.validateEmailError(email)?.let { err ->
+      return Result.failure(IllegalArgumentException(str(err.resId)))
     }
-    AuthValidation.validateMobileNumber(mobileNumber, required = true)?.let {
-      return Result.failure(IllegalArgumentException(it))
+    AuthValidation.validateMobileNumberError(mobileNumber, required = true)?.let { err ->
+      return Result.failure(IllegalArgumentException(str(err.resId)))
     }
-    AuthValidation.validatePassword(password)?.let {
-      return Result.failure(IllegalArgumentException(it))
+    AuthValidation.validatePasswordError(password)?.let { err ->
+      return Result.failure(IllegalArgumentException(str(err.resId)))
     }
-    AuthValidation.validateConfirmPassword(password, confirmPassword)?.let {
-      return Result.failure(IllegalArgumentException(it))
+    AuthValidation.validateConfirmPasswordError(password, confirmPassword)?.let { err ->
+      return Result.failure(IllegalArgumentException(str(err.resId)))
     }
 
     if (!networkMonitor.isCurrentlyOnline()) {
-      return Result.failure(
-        IllegalStateException("ගිණුම සෑදීමට අන්තර්ජාල සම්බන්ධතාව අවශ්‍ය වේ.")
-      )
+      return Result.failure(IllegalStateException(str(R.string.error_register_requires_internet)))
     }
 
     val cleanName = fullName.trim()
@@ -199,10 +233,12 @@ class AuthRepository(
     val cleanMobile = AuthValidation.normalizeMobileNumber(mobileNumber)
 
     return try {
+      clearSessionListeners()
+      mobilePromptDismissedForSession = false
       val authResult = ready.auth.createUserWithEmailAndPassword(cleanEmail, password).await()
       val user =
         authResult.user
-          ?: return Result.failure(IllegalStateException("ගිණුම සෑදීම අසාර්ථක විය."))
+          ?: return Result.failure(IllegalStateException(str(R.string.error_register_failed)))
 
       try {
         user.updateProfile(userProfileChangeRequest { displayName = cleanName }).await()
@@ -212,15 +248,13 @@ class AuthRepository(
       // Persist local draft until user clicks email verification link (Firestore rules require verified email)
       savePendingDraft(user.uid, cleanName, cleanMobile)
 
-      var verificationSentMsg =
-        "සත්‍යාපන සබැඳිය (Verification Link) $cleanEmail වෙත යවා ඇත. එය Click කිරීමෙන් පසු 'සත්‍යාපනය පරීක්ෂා කරන්න' ඔබන්න."
+      var verificationSentMsg = str(R.string.verify_email_sent_notice, cleanEmail)
       var sendError = false
       try {
         user.sendEmailVerification().await()
       } catch (e: Exception) {
         sendError = true
-        verificationSentMsg =
-          "ගිණුම සාදන ලදී, නමුත් සත්‍යාපන Email යැවීමේදී ගැටළුවක් ඇති විය: ${mapAuthError(e)}"
+        verificationSentMsg = str(R.string.verify_email_send_failed, mapAuthError(e))
       }
 
       _authState.value =
@@ -242,26 +276,44 @@ class AuthRepository(
   suspend fun signInWithGoogleIdToken(idToken: String): Result<Unit> {
     val ready =
       backendState as? FirebaseBackendState.Ready
-        ?: return Result.failure(IllegalStateException("Firebase සැකසීම සම්පූර්ණ කර නොමැත."))
+        ?: return Result.failure(IllegalStateException(str(R.string.error_firebase_not_configured)))
 
     if (idToken.isBlank()) {
-      return Result.failure(IllegalArgumentException("Google Token ලබා ගැනීම අසාර්ථක විය."))
+      return Result.failure(IllegalArgumentException(str(R.string.error_google_empty_token)))
     }
     if (!networkMonitor.isCurrentlyOnline()) {
-      return Result.failure(
-        IllegalStateException("Google මඟින් පිවිසීමට අන්තර්ජාල සම්බන්ධතාව අවශ්‍ය වේ.")
-      )
+      return Result.failure(IllegalStateException(str(R.string.error_google_requires_internet)))
     }
 
     return try {
+      clearSessionListeners()
+      mobilePromptDismissedForSession = false
       val credential = GoogleAuthProvider.getCredential(idToken, null)
       val authResult = ready.auth.signInWithCredential(credential).await()
       val user =
         authResult.user
-          ?: return Result.failure(IllegalStateException("Google පිවිසීම අසාර්ථක විය."))
+          ?: return Result.failure(IllegalStateException(str(R.string.error_google_signin_failed)))
 
-      mobilePromptDismissedForSession = false
-      enterAuthenticatedSession(ready.auth, ready.firestore, user, fetchAdminFromServer = true)
+      try {
+        user.reload().await()
+        user.getIdToken(true).await()
+      } catch (e: CancellationException) {
+        throw e
+      } catch (_: Exception) {
+      }
+
+      val freshUser = ready.auth.currentUser ?: user
+      // Google-authenticated sessions skip email verification unconditionally.
+      val decision =
+        AuthSessionPolicy.evaluateSignInGate(
+          signedInViaGoogle = true,
+          providerIds = freshUser.providerData.map { it.providerId },
+          isEmailVerified = freshUser.isEmailVerified,
+          phoneNumber = freshUser.phoneNumber,
+        )
+      if (decision == VerificationGateDecision.ALLOW_ACCESS) {
+        enterAuthenticatedSession(ready.auth, ready.firestore, freshUser, fetchAdminFromServer = true)
+      }
       Result.success(Unit)
     } catch (e: CancellationException) {
       throw e
@@ -273,13 +325,13 @@ class AuthRepository(
   suspend fun refreshEmailVerification(): Result<Boolean> {
     val ready =
       backendState as? FirebaseBackendState.Ready
-        ?: return Result.failure(IllegalStateException("Firebase සැකසීම සම්පූර්ණ කර නොමැත."))
+        ?: return Result.failure(IllegalStateException(str(R.string.error_firebase_not_configured)))
     val user =
       ready.auth.currentUser
-        ?: return Result.failure(IllegalStateException("වලංගු පරිශීලක සැසියක් නොමැත."))
+        ?: return Result.failure(IllegalStateException(str(R.string.error_no_active_session)))
 
     if (!networkMonitor.isCurrentlyOnline()) {
-      return Result.failure(IllegalStateException("අන්තර්ජාල සම්බන්ධතාව පරීක්ෂා කරන්න."))
+      return Result.failure(IllegalStateException(str(R.string.error_check_internet)))
     }
 
     return try {
@@ -287,7 +339,13 @@ class AuthRepository(
       // Force ID token refresh so Firestore immediately receives email_verified=true claim
       user.getIdToken(true).await()
       val refreshedUser = ready.auth.currentUser ?: user
-      if (isUserVerified(refreshedUser)) {
+      val verified =
+        AuthSessionPolicy.isVerifiedSession(
+          providerIds = refreshedUser.providerData.map { it.providerId },
+          isEmailVerified = refreshedUser.isEmailVerified,
+          phoneNumber = refreshedUser.phoneNumber,
+        )
+      if (verified) {
         mobilePromptDismissedForSession = false
         enterAuthenticatedSession(ready.auth, ready.firestore, refreshedUser, fetchAdminFromServer = true)
         Result.success(true)
@@ -297,8 +355,7 @@ class AuthRepository(
             uid = refreshedUser.uid,
             email = refreshedUser.email.orEmpty(),
             displayName = refreshedUser.displayName.orEmpty(),
-            statusMessage =
-              "විද්‍යුත් තැපෑල තවම සත්‍යාපනය කර නොමැත. කරුණාකර Inbox හෝ Spam පරීක්ෂා කර සබැඳිය Click කරන්න.",
+            statusMessage = str(R.string.verify_email_not_yet),
             isError = true,
           )
         Result.success(false)
@@ -310,16 +367,45 @@ class AuthRepository(
     }
   }
 
+  /**
+   * Silently checks verification when app returns to foreground while on EmailVerificationPending.
+   * Never emits an error banner if the user hasn't clicked the link yet.
+   */
+  suspend fun checkEmailVerifiedSilentlyOnResume() {
+    if (_authState.value !is AuthState.EmailVerificationPending) return
+    if (!networkMonitor.isCurrentlyOnline()) return
+    val ready = backendState as? FirebaseBackendState.Ready ?: return
+    val user = ready.auth.currentUser ?: return
+    try {
+      user.reload().await()
+      user.getIdToken(true).await()
+      val freshUser = ready.auth.currentUser ?: user
+      val verified =
+        AuthSessionPolicy.isVerifiedSession(
+          providerIds = freshUser.providerData.map { it.providerId },
+          isEmailVerified = freshUser.isEmailVerified,
+          phoneNumber = freshUser.phoneNumber,
+        )
+      if (verified) {
+        mobilePromptDismissedForSession = false
+        enterAuthenticatedSession(ready.auth, ready.firestore, freshUser, fetchAdminFromServer = true)
+      }
+    } catch (e: CancellationException) {
+      throw e
+    } catch (_: Exception) {
+    }
+  }
+
   suspend fun resendVerificationEmail(): Result<Unit> {
     val ready =
       backendState as? FirebaseBackendState.Ready
-        ?: return Result.failure(IllegalStateException("Firebase සැකසීම සම්පූර්ණ කර නොමැත."))
+        ?: return Result.failure(IllegalStateException(str(R.string.error_firebase_not_configured)))
     val user =
       ready.auth.currentUser
-        ?: return Result.failure(IllegalStateException("වලංගු පරිශීලක සැසියක් නොමැත."))
+        ?: return Result.failure(IllegalStateException(str(R.string.error_no_active_session)))
 
     if (!networkMonitor.isCurrentlyOnline()) {
-      return Result.failure(IllegalStateException("අන්තර්ජාල සම්බන්ධතාව පරීක්ෂා කරන්න."))
+      return Result.failure(IllegalStateException(str(R.string.error_check_internet)))
     }
 
     return try {
@@ -329,7 +415,7 @@ class AuthRepository(
           uid = user.uid,
           email = user.email.orEmpty(),
           displayName = user.displayName.orEmpty(),
-          statusMessage = "නව සත්‍යාපන Email පණිවිඩයක් ${user.email.orEmpty()} වෙත යවන ලදී.",
+          statusMessage = str(R.string.verify_email_resent, user.email.orEmpty()),
           isError = false,
         )
       Result.success(Unit)
@@ -343,14 +429,14 @@ class AuthRepository(
   suspend fun sendPasswordReset(email: String): Result<Unit> {
     val ready =
       backendState as? FirebaseBackendState.Ready
-        ?: return Result.failure(IllegalStateException("Firebase සැකසීම සම්පූර්ණ කර නොමැත."))
+        ?: return Result.failure(IllegalStateException(str(R.string.error_firebase_not_configured)))
 
     val cleanEmail = email.trim()
-    AuthValidation.validateEmail(cleanEmail)?.let {
-      return Result.failure(IllegalArgumentException(it))
+    AuthValidation.validateEmailError(cleanEmail)?.let { err ->
+      return Result.failure(IllegalArgumentException(str(err.resId)))
     }
     if (!networkMonitor.isCurrentlyOnline()) {
-      return Result.failure(IllegalStateException("අන්තර්ජාල සම්බන්ධතාව පරීක්ෂා කරන්න."))
+      return Result.failure(IllegalStateException(str(R.string.error_check_internet)))
     }
 
     return try {
@@ -363,35 +449,137 @@ class AuthRepository(
     }
   }
 
-  suspend fun updateOwnProfile(displayName: String, mobileNumber: String): Result<Unit> {
+  /**
+   * Updates user's own private profile (`userProfiles/{uid}`) and atomically synchronizes
+   * `publicUserDirectory/{randomDocId}` + `userDirectoryOwners/{uid}` according to explicit
+   * user consent (`directoryConsent`).
+   */
+  suspend fun updateOwnProfile(
+    displayName: String,
+    mobileNumber: String,
+    directoryConsent: Boolean = false,
+  ): Result<Unit> {
     val ready =
       backendState as? FirebaseBackendState.Ready
-        ?: return Result.failure(IllegalStateException("Firebase සැකසීම සම්පූර්ණ කර නොමැත."))
+        ?: return Result.failure(IllegalStateException(str(R.string.error_firebase_not_configured)))
     val user =
       ready.auth.currentUser
-        ?: return Result.failure(IllegalStateException("පිවිසීම අවශ්‍ය වේ."))
+        ?: return Result.failure(IllegalStateException(str(R.string.error_login_required)))
 
-    AuthValidation.validateFullName(displayName)?.let {
-      return Result.failure(IllegalArgumentException(it))
+    AuthValidation.validateFullNameError(displayName)?.let { err ->
+      return Result.failure(IllegalArgumentException(str(err.resId)))
     }
-    AuthValidation.validateMobileNumber(mobileNumber, required = true)?.let {
-      return Result.failure(IllegalArgumentException(it))
+    AuthValidation.validateMobileNumberError(mobileNumber, required = true)?.let { err ->
+      return Result.failure(IllegalArgumentException(str(err.resId)))
     }
 
     val cleanName = displayName.trim()
     val cleanMobile = AuthValidation.normalizeMobileNumber(mobileNumber)
-    val payload =
-      mapOf(
-        UserProfile.FIELD_DISPLAY_NAME to cleanName,
-        UserProfile.FIELD_MOBILE_NUMBER to cleanMobile,
-      )
+    val currentAuth = _authState.value as? AuthState.Authenticated
+    val consentWasEnabled = currentAuth?.directoryConsent == true
+
+    val profileRef =
+      ready.firestore.collection(UserProfile.COLLECTION_USER_PROFILES).document(user.uid)
+    val ownerRef =
+      ready.firestore.collection(UserProfile.COLLECTION_USER_DIRECTORY_OWNERS).document(user.uid)
+    val publicCollection =
+      ready.firestore.collection(UserProfile.COLLECTION_PUBLIC_USER_DIRECTORY)
 
     return try {
-      ready.firestore
-        .collection(UserProfile.COLLECTION_USER_PROFILES)
-        .document(user.uid)
-        .set(payload)
-        .await()
+      val ownerSnap =
+        try {
+          if (networkMonitor.isCurrentlyOnline()) ownerRef.get(Source.SERVER).await()
+          else ownerRef.get().await()
+        } catch (e: CancellationException) {
+          throw e
+        } catch (_: Exception) {
+          null
+        }
+      val existingPublicDocId =
+        ownerSnap?.getString(UserProfile.FIELD_PUBLIC_DOC_ID)?.takeIf { it.isNotBlank() }
+
+      val involvesPublicDirectory =
+        directoryConsent || consentWasEnabled || existingPublicDocId != null || ownerSnap?.exists() == true
+      if (involvesPublicDirectory && !networkMonitor.isCurrentlyOnline()) {
+        return Result.failure(
+          IllegalStateException(str(R.string.profile_directory_consent_requires_internet))
+        )
+      }
+
+      val profilePayload =
+        mapOf(
+          UserProfile.FIELD_DISPLAY_NAME to cleanName,
+          UserProfile.FIELD_MOBILE_NUMBER to cleanMobile,
+          UserProfile.FIELD_DIRECTORY_CONSENT to directoryConsent,
+        )
+
+      if (directoryConsent) {
+        val existingPublicSnap =
+          if (existingPublicDocId != null) {
+            try {
+              publicCollection.document(existingPublicDocId).get(Source.SERVER).await()
+            } catch (e: CancellationException) {
+              throw e
+            } catch (_: Exception) {
+              null
+            }
+          } else {
+            null
+          }
+        val existingCreatedAt = existingPublicSnap?.getTimestamp(UserProfile.FIELD_CREATED_AT)
+
+        if (existingPublicDocId != null && existingPublicSnap?.exists() == true && existingCreatedAt != null) {
+          val publicRef = publicCollection.document(existingPublicDocId)
+          val batch = ready.firestore.batch()
+          batch.set(profileRef, profilePayload)
+          batch.update(ownerRef, mapOf(UserProfile.FIELD_UPDATED_AT to FieldValue.serverTimestamp()))
+          batch.set(
+            publicRef,
+            mapOf(
+              UserProfile.FIELD_DISPLAY_NAME to cleanName,
+              UserProfile.FIELD_MOBILE_NUMBER to cleanMobile,
+              UserProfile.FIELD_CREATED_AT to existingCreatedAt,
+              UserProfile.FIELD_UPDATED_AT to FieldValue.serverTimestamp(),
+            ),
+          )
+          batch.commit().await()
+        } else {
+          // Clean up any stale owner mapping if its public doc no longer existed
+          if (ownerSnap?.exists() == true) {
+            ownerRef.delete().await()
+          }
+          val newPublicRef = publicCollection.document()
+          val batch = ready.firestore.batch()
+          batch.set(profileRef, profilePayload)
+          batch.set(
+            ownerRef,
+            mapOf(
+              UserProfile.FIELD_PUBLIC_DOC_ID to newPublicRef.id,
+              UserProfile.FIELD_UPDATED_AT to FieldValue.serverTimestamp(),
+            ),
+          )
+          batch.set(
+            newPublicRef,
+            mapOf(
+              UserProfile.FIELD_DISPLAY_NAME to cleanName,
+              UserProfile.FIELD_MOBILE_NUMBER to cleanMobile,
+              UserProfile.FIELD_CREATED_AT to FieldValue.serverTimestamp(),
+              UserProfile.FIELD_UPDATED_AT to FieldValue.serverTimestamp(),
+            ),
+          )
+          batch.commit().await()
+        }
+      } else {
+        val batch = ready.firestore.batch()
+        batch.set(profileRef, profilePayload)
+        if (existingPublicDocId != null) {
+          batch.delete(publicCollection.document(existingPublicDocId))
+        }
+        if (ownerSnap?.exists() == true || existingPublicDocId != null) {
+          batch.delete(ownerRef)
+        }
+        batch.commit().await()
+      }
 
       try {
         if (user.displayName != cleanName) {
@@ -407,6 +595,7 @@ class AuthRepository(
           current.copy(
             displayName = cleanName,
             mobileNumber = cleanMobile,
+            directoryConsent = directoryConsent,
             needsMobilePrompt = false,
           )
       }
@@ -432,7 +621,11 @@ class AuthRepository(
     user: FirebaseUser,
     fetchAdminFromServer: Boolean,
   ) {
-    val providerType = detectProviderType(user)
+    val providerType =
+      AuthSessionPolicy.detectProviderType(
+        providerIds = user.providerData.map { it.providerId },
+        phoneNumber = user.phoneNumber,
+      )
     val uid = user.uid
     val email = user.email.orEmpty()
     val draft = consumePendingDraft(uid)
@@ -464,8 +657,9 @@ class AuthRepository(
     var resolvedName =
       draft?.first?.takeIf { it.isNotBlank() }
         ?: user.displayName?.takeIf { it.isNotBlank() }
-        ?: email.substringBefore("@").ifBlank { "නිලධාරී" }
+        ?: email.substringBefore("@").ifBlank { str(R.string.default_officer_fallback) }
     var resolvedMobile = draft?.second?.takeIf { it.isNotBlank() } ?: user.phoneNumber.orEmpty()
+    var resolvedConsent = false
 
     try {
       val profileRef = firestore.collection(UserProfile.COLLECTION_USER_PROFILES).document(uid)
@@ -483,11 +677,14 @@ class AuthRepository(
           existingProfile.getString(UserProfile.FIELD_MOBILE_NUMBER).orEmpty().trim()
         if (remoteName.isNotBlank()) resolvedName = remoteName
         if (remoteMobile.isNotBlank()) resolvedMobile = remoteMobile
+        resolvedConsent = existingProfile.getBoolean(UserProfile.FIELD_DIRECTORY_CONSENT) == true
       } else if (networkMonitor.isCurrentlyOnline()) {
+        // Auto-provision private profile only; NEVER auto-publish to publicUserDirectory without consent.
         val payload =
           mapOf(
             UserProfile.FIELD_DISPLAY_NAME to resolvedName.take(200),
             UserProfile.FIELD_MOBILE_NUMBER to resolvedMobile.take(40),
+            UserProfile.FIELD_DIRECTORY_CONSENT to false,
           )
         profileRef.set(payload).await()
       }
@@ -503,6 +700,7 @@ class AuthRepository(
         mobileNumber = resolvedMobile,
         role = resolvedRole,
         providerType = providerType,
+        directoryConsent = resolvedConsent,
         needsMobilePrompt = resolvedMobile.isBlank() && !mobilePromptDismissedForSession,
       )
 
@@ -514,20 +712,17 @@ class AuthRepository(
     firestore: FirebaseFirestore,
     uid: String,
   ) {
-    adminListener?.remove()
-    profileListener?.remove()
+    clearSessionListeners()
 
     adminListener =
       firestore
         .collection(UserProfile.COLLECTION_ADMIN_USERS)
         .document(uid)
         .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+          if (auth.currentUser?.uid != uid) return@addSnapshotListener
           if (error != null) {
             if (error.code == FirebaseFirestoreException.Code.UNAUTHENTICATED) {
-              revokeAndSignOut(
-                auth,
-                "ඔබගේ පිවිසුම් සැසිය කල් ඉකුත් වී ඇත. කරුණාකර නැවත පිවිසෙන්න.",
-              )
+              revokeAndSignOut(auth, str(R.string.error_session_expired))
             } else if (error.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
               updateAuthenticatedState { it.copy(role = UserRole.USER) }
             }
@@ -540,13 +735,7 @@ class AuthRepository(
               snapshot.getString(UserProfile.FIELD_ROLE) == UserProfile.ROLE_ADMIN_VALUE &&
               snapshot.getBoolean(UserProfile.FIELD_ACTIVE) == true
 
-          val newRole =
-            if (!snapshot.metadata.isFromCache) {
-              if (isActiveAdmin) UserRole.ADMIN else UserRole.USER
-            } else {
-              if (isActiveAdmin) UserRole.ADMIN else UserRole.USER
-            }
-
+          val newRole = if (isActiveAdmin) UserRole.ADMIN else UserRole.USER
           updateAuthenticatedState { it.copy(role = newRole) }
         }
 
@@ -555,13 +744,16 @@ class AuthRepository(
         .collection(UserProfile.COLLECTION_USER_PROFILES)
         .document(uid)
         .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+          if (auth.currentUser?.uid != uid) return@addSnapshotListener
           if (error != null || snapshot == null || !snapshot.exists()) return@addSnapshotListener
           val remoteName = snapshot.getString(UserProfile.FIELD_DISPLAY_NAME).orEmpty().trim()
           val remoteMobile = snapshot.getString(UserProfile.FIELD_MOBILE_NUMBER).orEmpty().trim()
+          val remoteConsent = snapshot.getBoolean(UserProfile.FIELD_DIRECTORY_CONSENT) == true
           updateAuthenticatedState { current ->
             current.copy(
               displayName = remoteName.ifBlank { current.displayName },
               mobileNumber = remoteMobile,
+              directoryConsent = remoteConsent,
               needsMobilePrompt = remoteMobile.isBlank() && !mobilePromptDismissedForSession,
             )
           }
@@ -574,39 +766,17 @@ class AuthRepository(
   }
 
   private fun revokeAndSignOut(auth: FirebaseAuth, reason: String) {
-    adminListener?.remove()
-    adminListener = null
-    profileListener?.remove()
-    profileListener = null
+    clearSessionListeners()
     auth.signOut()
     _authState.value = AuthState.Unauthenticated(message = reason, isError = true)
   }
 
   suspend fun signOut(message: String? = null, isError: Boolean = false) {
     withContext(NonCancellable) {
-      adminListener?.remove()
-      adminListener = null
-      profileListener?.remove()
-      profileListener = null
+      clearSessionListeners()
       mobilePromptDismissedForSession = false
       (backendState as? FirebaseBackendState.Ready)?.auth?.signOut()
       _authState.value = AuthState.Unauthenticated(message = message, isError = isError)
-    }
-  }
-
-  private fun isUserVerified(user: FirebaseUser): Boolean {
-    if (user.isEmailVerified) return true
-    if (user.providerData.any { it.providerId == GoogleAuthProvider.PROVIDER_ID }) return true
-    if (!user.phoneNumber.isNullOrBlank()) return true
-    return false
-  }
-
-  private fun detectProviderType(user: FirebaseUser): AuthProviderType {
-    return when {
-      user.providerData.any { it.providerId == GoogleAuthProvider.PROVIDER_ID } ->
-        AuthProviderType.GOOGLE
-      !user.phoneNumber.isNullOrBlank() -> AuthProviderType.PHONE
-      else -> AuthProviderType.EMAIL
     }
   }
 
@@ -631,23 +801,21 @@ class AuthRepository(
 
   private fun mapAuthError(error: Exception): String {
     return when (error) {
-      is FirebaseAuthWeakPasswordException -> "මුරපදය දුර්වලයි — අවම වශයෙන් අක්ෂර 6 ක් භාවිත කරන්න."
-      is FirebaseAuthUserCollisionException ->
-        "මෙම විද්‍යුත් තැපෑලෙන් දැනටමත් ගිණුමක් ඇත. කරුණාකර පිවිසීම (Sign In) භාවිත කරන්න."
+      is FirebaseAuthWeakPasswordException -> str(R.string.error_weak_password)
+      is FirebaseAuthUserCollisionException -> str(R.string.error_email_collision)
       is FirebaseAuthInvalidUserException,
-      is FirebaseAuthInvalidCredentialsException -> "විද්‍යුත් තැපෑල හෝ මුරපදය වැරදියි."
-      is FirebaseNetworkException -> "අන්තර්ජාල සම්බන්ධතාව පරීක්ෂා කරන්න."
-      is FirebaseTooManyRequestsException ->
-        "බොහෝ උත්සාහයන් ඇත. මොහොතකින් නැවත උත්සාහ කරන්න."
+      is FirebaseAuthInvalidCredentialsException -> str(R.string.error_invalid_credentials)
+      is FirebaseNetworkException -> str(R.string.error_check_internet)
+      is FirebaseTooManyRequestsException -> str(R.string.error_too_many_requests)
       is FirebaseFirestoreException -> {
         when (error.code) {
-          FirebaseFirestoreException.Code.PERMISSION_DENIED ->
-            "අනුමැතිය නොමැත — මෙම ක්‍රියාව සඳහා ප්‍රවේශ අවසර නොමැත."
-          FirebaseFirestoreException.Code.UNAVAILABLE -> "අන්තර්ජාල සම්බන්ධතාව පරීක්ෂා කරන්න."
-          else -> "ප්‍රවේශ පරීක්ෂාවේදී දෝෂයක් ඇති විය: ${error.localizedMessage ?: "නොදන්නා දෝෂයකි"}"
+          FirebaseFirestoreException.Code.PERMISSION_DENIED -> str(R.string.error_permission_denied)
+          FirebaseFirestoreException.Code.UNAVAILABLE -> str(R.string.error_check_internet)
+          else ->
+            error.localizedMessage ?: str(R.string.error_generic_try_again)
         }
       }
-      else -> error.localizedMessage ?: "පිවිසීමේදී දෝෂයක් ඇති විය."
+      else -> error.localizedMessage ?: str(R.string.error_login_failed)
     }
   }
 

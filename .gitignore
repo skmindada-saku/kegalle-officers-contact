@@ -39,10 +39,3 @@ google-services.json
 # Generated release archives
 dist/
 *.zip
-
-.aistudio/
-public/assets/aistudio/
-build-*.log
-release-build.log
-pre-release-debug-check.log
-*.before-release-fix.bak

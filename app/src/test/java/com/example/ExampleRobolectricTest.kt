@@ -2,6 +2,7 @@ package com.example
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -12,18 +13,22 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.example.config.AppConfig
+import com.example.config.AppLanguage
 import com.example.model.AuthProviderType
 import com.example.model.CloudSyncStatus
 import com.example.model.ContactsUiState
 import com.example.model.OfficerContact
+import com.example.model.PublicDirectoryUser
 import com.example.model.UserRole
 import com.example.ui.screens.ContactsDirectoryScreen
 import com.example.ui.screens.EmailVerificationScreen
 import com.example.ui.screens.LoginScreen
 import com.example.ui.screens.ProfileDialog
 import com.example.ui.screens.RegisterScreen
+import com.example.ui.screens.RegisteredUsersScreen
 import com.example.ui.screens.SetupRequiredScreen
 import com.example.ui.theme.KegalleContactsTheme
+import com.example.ui.viewmodel.PublicUsersUiState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Rule
@@ -39,12 +44,12 @@ class ExampleRobolectricTest {
   @get:Rule val composeTestRule = createComposeRule()
 
   @Test
-  fun `app metadata matches Kegalle Police v1_2_1 specification`() {
+  fun `app metadata matches Kegalle Police v1_3_0 specification`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     assertEquals("Kegalle Contacts", context.getString(R.string.app_name))
     assertEquals("lk.police.kegallecontacts", AppConfig.applicationId)
-    assertEquals("1.2.1", AppConfig.versionName)
-    assertEquals(5, AppConfig.versionCode)
+    assertEquals("1.3.0", AppConfig.versionName)
+    assertEquals(6, AppConfig.versionCode)
   }
 
   @Test
@@ -64,7 +69,7 @@ class ExampleRobolectricTest {
   }
 
   @Test
-  fun `admin directory exposes add, edit, and CSV controls while keeping zero delete UI`() {
+  fun `admin directory exposes add, edit, CSV, and Users tab while keeping zero delete UI`() {
     val contacts =
       listOf(
         OfficerContact(id = "c1", displayName = "IP 1001 කේ.පී. සමන්", mobileNumber = "0710000001"),
@@ -93,6 +98,7 @@ class ExampleRobolectricTest {
           onAddContactClick = {},
           onEditContactClick = {},
           onOpenCsvImport = {},
+          onOpenRegisteredUsers = {},
           onCheckUpdates = {},
           onLogout = {},
           onClearActionMessage = {},
@@ -107,10 +113,10 @@ class ExampleRobolectricTest {
     composeTestRule.onNodeWithTag("message_button_c1").assertIsDisplayed()
     composeTestRule.onNodeWithTag("edit_button_c1").assertIsDisplayed()
     composeTestRule.onNodeWithTag("add_contact_fab").assertIsDisplayed()
+    composeTestRule.onNodeWithTag("registered_users_nav_button").assertIsDisplayed()
     composeTestRule.onNodeWithTag("csv_import_menu_button").assertIsDisplayed()
     composeTestRule.onNodeWithTag("search_input").performTextInput("සමන්")
 
-    // Verify no delete button or text exists anywhere in the UI
     assertFalse(
       composeTestRule.onNodeWithText("Delete", ignoreCase = true).let {
         try {
@@ -124,7 +130,7 @@ class ExampleRobolectricTest {
   }
 
   @Test
-  fun `normal USER directory hides add FAB, edit icons, and CSV import tab`() {
+  fun `normal USER directory hides add FAB, edit icons, and CSV import tab while exposing Users directory`() {
     val contacts =
       listOf(
         OfficerContact(id = "c1", displayName = "IP 1001 කේ.පී. සමන්", mobileNumber = "0710000001")
@@ -153,6 +159,7 @@ class ExampleRobolectricTest {
           onAddContactClick = {},
           onEditContactClick = {},
           onOpenCsvImport = {},
+          onOpenRegisteredUsers = {},
           onCheckUpdates = {},
           onLogout = {},
           onClearActionMessage = {},
@@ -162,6 +169,7 @@ class ExampleRobolectricTest {
 
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithText("USER").assertIsDisplayed()
+    composeTestRule.onNodeWithTag("registered_users_nav_button").assertIsDisplayed()
     composeTestRule.onNodeWithTag("profile_nav_button").assertIsDisplayed()
     composeTestRule.onNodeWithTag("contacts_list").performScrollToNode(hasTestTag("complete_profile_banner"))
     composeTestRule.onNodeWithTag("complete_profile_banner").assertIsDisplayed()
@@ -176,7 +184,7 @@ class ExampleRobolectricTest {
   }
 
   @Test
-  fun `login screen renders Google Sign-In, Email login, Forgot Password, and Create Account`() {
+  fun `login screen renders Google Sign-In, Email login, Forgot Password, Language Toggle, and Create Account`() {
     composeTestRule.setContent {
       KegalleContactsTheme {
         LoginScreen(
@@ -184,6 +192,8 @@ class ExampleRobolectricTest {
           isLoading = false,
           bannerMessage = null,
           authFeedback = null,
+          currentLanguage = AppLanguage.SINHALA,
+          onToggleLanguage = {},
           onSignInWithEmail = { _, _ -> },
           onContinueWithGoogle = {},
           onNavigateToRegister = {},
@@ -196,6 +206,7 @@ class ExampleRobolectricTest {
 
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("animated_3d_logo").assertIsDisplayed()
+    composeTestRule.onNodeWithTag("language_toggle_button").assertIsDisplayed()
     composeTestRule.onNodeWithTag("theme_toggle_button").assertIsDisplayed()
     composeTestRule.onNodeWithTag("google_signin_button").performScrollTo().assertIsDisplayed()
     composeTestRule.onNodeWithTag("login_email_input").performScrollTo().assertIsDisplayed()
@@ -230,7 +241,7 @@ class ExampleRobolectricTest {
   }
 
   @Test
-  fun `email verification and profile screens display required actions`() {
+  fun `email verification screen displays required actions`() {
     composeTestRule.setContent {
       KegalleContactsTheme {
         EmailVerificationScreen(
@@ -254,28 +265,98 @@ class ExampleRobolectricTest {
   }
 
   @Test
-  fun `profile dialog renders role badge and editable fields`() {
+  fun `profile dialog hides Firebase UID for normal USER and defaults consent off`() {
+    val secretUid = "secret_firebase_uid_998877"
     composeTestRule.setContent {
       KegalleContactsTheme {
         ProfileDialog(
-          uid = "uid_12345",
+          uid = secretUid,
           email = "officer@kegalle.lk",
           displayName = "PC 12345 Saman",
           mobileNumber = "0710000001",
           role = UserRole.USER,
           providerType = AuthProviderType.GOOGLE,
+          directoryConsent = false,
+          currentLanguage = AppLanguage.SINHALA,
+          onSelectLanguage = {},
           isSaving = false,
           feedback = null,
           onDismiss = {},
-          onSave = { _, _ -> },
+          onSave = { _, _, _ -> },
         )
       }
     }
 
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithTag("profile_role_badge").assertIsDisplayed()
+    composeTestRule.onNodeWithTag("admin_reference_uid").assertDoesNotExist()
+    composeTestRule.onNodeWithText(secretUid).assertDoesNotExist()
     composeTestRule.onNodeWithTag("profile_name_input").assertIsDisplayed()
     composeTestRule.onNodeWithTag("profile_mobile_input").assertIsDisplayed()
+    composeTestRule.onNodeWithTag("profile_directory_consent_switch").performScrollTo().assertIsDisplayed()
+    composeTestRule.onNodeWithTag("profile_directory_consent_switch").assertIsOff()
+    composeTestRule.onNodeWithTag("profile_lang_si").performScrollTo().assertIsDisplayed()
+    composeTestRule.onNodeWithTag("profile_lang_en").performScrollTo().assertIsDisplayed()
     composeTestRule.onNodeWithTag("profile_save_button").assertIsDisplayed()
+  }
+
+  @Test
+  fun `profile dialog displays admin reference UID strictly for ADMIN role`() {
+    val adminUid = "admin_uid_only_visible_to_admin"
+    composeTestRule.setContent {
+      KegalleContactsTheme {
+        ProfileDialog(
+          uid = adminUid,
+          email = "admin@kegalle.lk",
+          displayName = "ASP Kegalle",
+          mobileNumber = "0710000000",
+          role = UserRole.ADMIN,
+          providerType = AuthProviderType.EMAIL,
+          directoryConsent = true,
+          currentLanguage = AppLanguage.ENGLISH,
+          onSelectLanguage = {},
+          isSaving = false,
+          feedback = null,
+          onDismiss = {},
+          onSave = { _, _, _ -> },
+        )
+      }
+    }
+
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("admin_reference_uid").assertIsDisplayed()
+    composeTestRule.onNodeWithText(adminUid).assertIsDisplayed()
+  }
+
+  @Test
+  fun `registered users screen displays only consented displayName and mobileNumber`() {
+    val users =
+      listOf(
+        PublicDirectoryUser(
+          id = "pub_doc_1",
+          displayName = "PC 55110 Nimal Perera",
+          mobileNumber = "0712345678",
+        )
+      )
+
+    composeTestRule.setContent {
+      KegalleContactsTheme {
+        RegisteredUsersScreen(
+          uiState = PublicUsersUiState.Ready(users),
+          filteredUsers = users,
+          searchQuery = "",
+          onSearchQueryChange = {},
+          onOpenProfileSettings = {},
+          onBack = {},
+        )
+      }
+    }
+
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithTag("registered_users_search_input").assertIsDisplayed()
+    composeTestRule.onNodeWithTag("registered_user_card_pub_doc_1").assertIsDisplayed()
+    composeTestRule.onNodeWithText("PC 55110 Nimal Perera").assertIsDisplayed()
+    composeTestRule.onNodeWithText("0712345678").assertIsDisplayed()
+    composeTestRule.onNodeWithTag("registered_user_call_pub_doc_1").assertIsDisplayed()
   }
 }

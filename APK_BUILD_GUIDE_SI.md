@@ -1,9 +1,9 @@
-# APK Build මාර්ගෝපදේශය (APK_BUILD_GUIDE_SI.md — v1.2.1)
+# APK Build මාර්ගෝපදේශය (APK_BUILD_GUIDE_SI.md — v1.3.0)
 
 ## 1. Build Toolchain (පරීක්ෂා කර ස්ථාපිත අනුවාද)
 - **AGP:** `9.1.1` / **Gradle:** `9.3.1` / **compileSdk:** `36` / **targetSdk:** `36` / **minSdk:** `24`
 - **JDK:** Java 17 (Temurin) හෝ Java 21
-- **Version:** `1.2.1` (`versionCode = 5`)
+- **Version:** `1.3.0` (`versionCode = 6`)
 
 ## 2. Local Configuration (රහස් Git වෙත Commit නොකරන්න)
 `local.properties.example` පිටපත් කර `local.properties` සාදා (හෝ `.env` සාදා) පහත අගයන් යොදන්න:
@@ -12,7 +12,7 @@
 - `GITHUB_OWNER=skmindada-saku`
 - `GITHUB_REPO=kegalle-officers-contact`
 - `GOOGLE_WEB_CLIENT_ID=<ඔබගේ Web Client ID>`
-- Release Build සඳහා `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS=kegallecontacts`, `KEY_PASSWORD`
+- Release Build සඳහා `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS=upload`, `KEY_PASSWORD`
 
 ## 3. Windows PowerShell Script මඟින් Build කිරීම
 ```powershell

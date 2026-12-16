@@ -50,7 +50,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -82,8 +81,6 @@ fun CsvImportScreen(
   onRetryFailedBatches: () -> Unit,
   onBack: () -> Unit,
 ) {
-  val context = LocalContext.current
-
   BackHandler(enabled = !importProgress.isImporting) { onBack() }
 
   val filePickerLauncher =
@@ -165,16 +162,12 @@ fun CsvImportScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
           ) {
             Text(
-              text = "CSV ආකෘතිය සහ දත්ත ආරක්ෂාව",
+              text = stringResource(R.string.csv_format_title),
               style = MaterialTheme.typography.titleMedium,
               color = PoliceNavy,
             )
             Text(
-              text =
-                "• අවශ්‍ය Columns: \"Rank Reg.No Name\" සහ \"Mobile Number\" පමණි.\n" +
-                  "• ID, NIC Number, Branch, Duty Detail, Status හෝ වෙනත් Columns Cloud වෙත Save නොවේ.\n" +
-                  "• Mobile Number හි 0 හා +94 අගයන් Text ලෙසම සුරැකේ.\n" +
-                  "• CSV හි Mobile Number හිස් නම් දැනට පවතින වලංගු අංකය මකා නොදැමේ.",
+              text = stringResource(R.string.csv_format_rules),
               style = MaterialTheme.typography.bodyMedium,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -209,7 +202,7 @@ fun CsvImportScreen(
               modifier = Modifier.padding(16.dp),
               verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-              Text("CSV ගොනුව පරීක්ෂා වෙමින් පවතී…", style = MaterialTheme.typography.titleMedium)
+              Text(stringResource(R.string.csv_parsing), style = MaterialTheme.typography.titleMedium)
               LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
           }
@@ -217,6 +210,11 @@ fun CsvImportScreen(
 
         when (parseResult) {
           is CsvParseResult.Error -> {
+            val localizedError =
+              parseResult.messageResId?.let { resId ->
+                if (parseResult.formatArgs.isEmpty()) stringResource(resId)
+                else stringResource(resId, *parseResult.formatArgs.toTypedArray())
+              } ?: parseResult.message
             Card(
               modifier = Modifier.fillMaxWidth(),
               colors = CardDefaults.cardColors(containerColor = StatusErrorBg),
@@ -228,7 +226,7 @@ fun CsvImportScreen(
               ) {
                 Icon(imageVector = Icons.Filled.Error, contentDescription = null, tint = StatusError)
                 Text(
-                  text = parseResult.message,
+                  text = localizedError,
                   style = MaterialTheme.typography.bodyMedium,
                   color = StatusError,
                 )
@@ -282,7 +280,7 @@ private fun CsvPreviewCard(
       ) {
         Icon(imageVector = Icons.Filled.Description, contentDescription = null, tint = PoliceNavy)
         Text(
-          text = "Import පෙරදසුන (Preview)",
+          text = stringResource(R.string.csv_preview_title),
           style = MaterialTheme.typography.titleMedium,
           color = PoliceNavy,
         )
@@ -290,12 +288,12 @@ private fun CsvPreviewCard(
 
       HorizontalDivider()
 
-      PreviewMetricRow("මුළු පේළි (Total Records)", summary.totalRows.toString())
-      PreviewMetricRow("වලංගු අද්විතීය වාර්තා (Valid Records)", summary.validRecords.size.toString())
-      PreviewMetricRow("හිස් දුරකථන අංක (Missing Mobile Numbers)", summary.missingMobileCount.toString())
-      PreviewMetricRow("හිස් නම් (Missing Names)", summary.missingNameCount.toString())
-      PreviewMetricRow("ද්විත්ව නම් (Duplicate Names)", summary.duplicateNameCount.toString())
-      PreviewMetricRow("අවලංගු වාර්තා (Invalid Records)", summary.invalidRecordsCount.toString())
+      PreviewMetricRow(stringResource(R.string.csv_metric_total), summary.totalRows.toString())
+      PreviewMetricRow(stringResource(R.string.csv_metric_valid), summary.validRecords.size.toString())
+      PreviewMetricRow(stringResource(R.string.csv_metric_missing_mobile), summary.missingMobileCount.toString())
+      PreviewMetricRow(stringResource(R.string.csv_metric_missing_name), summary.missingNameCount.toString())
+      PreviewMetricRow(stringResource(R.string.csv_metric_duplicates), summary.duplicateNameCount.toString())
+      PreviewMetricRow(stringResource(R.string.csv_metric_invalid), summary.invalidRecordsCount.toString())
 
       if (summary.ignoredExtraColumns.isNotEmpty()) {
         Row(
@@ -309,7 +307,10 @@ private fun CsvPreviewCard(
           Icon(imageVector = Icons.Filled.Warning, contentDescription = null, tint = PoliceNavy)
           Text(
             text =
-              "නොසලකා හරින ලද අමතර Columns (Save නොවේ): ${summary.ignoredExtraColumns.joinToString(", ")}",
+              stringResource(
+                R.string.csv_ignored_columns,
+                summary.ignoredExtraColumns.joinToString(", "),
+              ),
             style = MaterialTheme.typography.bodyMedium,
             color = PoliceNavy,
           )
@@ -317,14 +318,16 @@ private fun CsvPreviewCard(
       }
 
       if (summary.validRecords.isNotEmpty()) {
+        val sampleCount = minOf(3, summary.validRecords.size)
         Text(
-          text = "නියැදි වාර්තා (පළමු ${minOf(3, summary.validRecords.size)}):",
+          text = stringResource(R.string.csv_sample_records, sampleCount),
           style = MaterialTheme.typography.labelLarge,
           color = PoliceNavy,
         )
         summary.validRecords.take(3).forEach { row ->
+          val phoneText = row.mobileNumber.ifBlank { stringResource(R.string.csv_empty_mobile_tag) }
           Text(
-            text = "• ${row.displayName} — ${row.mobileNumber.ifBlank { "(අංකය හිස්)" }}",
+            text = "• ${row.displayName} — $phoneText",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
@@ -375,7 +378,7 @@ private fun CsvPreviewCard(
         ) {
           Icon(imageVector = Icons.Filled.Refresh, contentDescription = null)
           Spacer(modifier = Modifier.width(8.dp))
-          Text("අසාර්ථක කොටස් (${importProgress.failedBatches.size}) නැවත උත්සාහ කරන්න")
+          Text(stringResource(R.string.csv_retry_failed_count, importProgress.failedBatches.size))
         }
       }
     }
@@ -442,9 +445,13 @@ private fun CsvImportProgressCard(
           text =
             when {
               progress.isImporting ->
-                "Cloud වෙත Upload වෙමින් පවතී (${progress.completedBatches}/${progress.totalBatches} කණ්ඩායම්)..."
-              progress.isCompleted -> "CSV Import සාර්ථකව අවසන් විය!"
-              else -> "CSV Import අර්ධ වශයෙන් අසාර්ථක විය"
+                stringResource(
+                  R.string.csv_uploading_batches,
+                  progress.completedBatches,
+                  progress.totalBatches,
+                )
+              progress.isCompleted -> stringResource(R.string.csv_import_completed)
+              else -> stringResource(R.string.csv_import_partial_failed)
             },
           style = MaterialTheme.typography.titleMedium,
           color = PoliceNavy,
@@ -462,8 +469,12 @@ private fun CsvImportProgressCard(
 
       Text(
         text =
-          "සුරකින ලද සම්බන්ධතා: ${progress.importedCount} / ${progress.totalToImport}\n" +
-            "සුරැකුණු පැරණි දුරකථන අංක (Preserved): ${progress.preservedMobileCount}",
+          stringResource(
+            R.string.csv_import_progress_summary,
+            progress.importedCount,
+            progress.totalToImport,
+            progress.preservedMobileCount,
+          ),
         style = MaterialTheme.typography.bodyMedium,
       )
 
@@ -481,7 +492,7 @@ private fun CsvImportProgressCard(
           colors = ButtonDefaults.buttonColors(containerColor = StatusError),
           modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         ) {
-          Text("අසාර්ථක කොටස් නැවත Import කරන්න")
+          Text(stringResource(R.string.csv_retry_failed_button))
         }
       }
     }

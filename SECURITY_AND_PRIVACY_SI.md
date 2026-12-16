@@ -1,20 +1,26 @@
-# ආරක්ෂාව සහ පෞද්ගලිකත්ව සටහන (SECURITY_AND_PRIVACY_SI.md — v1.2.1)
+# ආරක්ෂාව සහ පෞද්ගලිකත්ව සටහන (SECURITY_AND_PRIVACY_SI.md — v1.3.0)
 
-## 1. Open Directory පෞද්ගලිකත්ව අනතුරු ඇඟවීම (වැදගත්)
-- v1.2.1 නව ප්‍රතිපත්තිය අනුව Google Sign-In හෝ සත්‍යාපිත Email/Password මඟින් පිවිසෙන **සෑම සාමාන්‍ය පරිශීලකයෙකුටම (`USER`)** `officers` නාමාවලිය කියවීමේ ප්‍රවේශය ස්වයංක්‍රීයව හිමිවේ.
-- එබැවින් Firebase Console හි Email/Password හෝ Google Sign-In ඕනෑම අයෙකුට විවෘත කර ඇති විට, ගිණුමක් සාදා Email verify කරන ඕනෑම පුද්ගලයෙකුට නාමාවලියේ ඇති `displayName` සහ `mobileNumber` කියවිය හැකි බව පරිපාලකයින් සැලකිල්ලට ගත යුතුය.
-- අනාගතයේදී දැඩි ආයතනික සීමාවක් අවශ්‍ය වුවහොත් Google Workspace domain සීමාවක් හෝ `adminUsers`/domain rule එකක් එක් කළ හැක.
+## 1. Open Directory පෞද්ගලිකත්ව සටහන
+- v1.2.x හා v1.3.0 ප්‍රතිපත්තිය අනුව Google Sign-In හෝ සත්‍යාපිත Email/Password මඟින් පිවිසෙන **සෑම සාමාන්‍ය පරිශීලකයෙකුටම (`USER`)** `officers` නාමාවලිය කියවීමේ ප්‍රවේශය හිමිවේ (`isVerifiedUser()`).
+- එබැවින් ගිණුමක් සාදා Email verify කරන හෝ Google Sign-In කරන ඕනෑම අයෙකුට `officers` හි ඇති `displayName` සහ `mobileNumber` කියවිය හැකි බව පරිපාලකයින් සැලකිල්ලට ගත යුතුය.
 
-## 2. දත්ත අවමකරණය (Data Minimization)
-- **`officers/{contactId}`:** ගබඩා වන්නේ `displayName` සහ `mobileNumber` පමණි. NIC, Branch, Duty Detail, Status හෝ වෙනත් සංවේදී දත්ත Cloud වෙත upload නොකෙරේ.
-- **`userProfiles/{uid}`:** ගබඩා වන්නේ `displayName` සහ `mobileNumber` පමණි. කිසිවිටෙක මුරපද, OTP, Token, හෝ `role`/`admin`/`active` වැනි privilege fields ගබඩා නොකෙරේ.
-- **Contact Delete අක්‍රියයි:** Client හරහා කිසිදු `officers` හෝ `userProfiles` ලේඛනයක් Delete කළ නොහැක (`allow delete: if false`).
+## 2. කැමැත්ත මත පදනම් වූ පරිශීලක නාමාවලිය (Opt-In Consent Directory — v1.3.0)
+- **පෙරනිමියෙන් අක්‍රියයි (`OFF`):** සියලුම නව සහ දැනට සිටින පරිශීලකයින්ගේ `directoryConsent` අගය `false` ලෙස පවතී. කිසිදු පැරණි `userProfiles` ගිණුමක් ස්වයංක්‍රීයව ප්‍රසිද්ධ නොකෙරේ.
+- **UID සහ Email ආරක්ෂණය:** පරිශීලකයා කැමැත්ත ලබා දුන් විට පමණක් `publicUserDirectory/{randomDocId}` තුළ ගබඩා වන්නේ `displayName`, `mobileNumber`, `createdAt`, `updatedAt` පමණි.
+  - Document ID එක Firebase UID නොව අහඹු ID එකකි.
+  - UID, Email Address, Password, හෝ Auth Token කිසිවක් `publicUserDirectory` හි ගබඩා නොවේ.
+- **ක්ෂණික ඉවත් කිරීම:** පරිශීලකයා Profile හි Toggle එක `OFF` කළ වහාම `WriteBatch` මඟින් `publicUserDirectory` හා `userDirectoryOwners` ලේඛන සම්පූර්ණයෙන් මකා දමනු ලැබේ.
 
-## 3. Role Escalation වැළැක්වීම (Zero-Trust Rules)
-- පරිපාලක බලතල තීරණය වන්නේ `adminUsers/{UID}` (`role == "admin"` සහ `active == true`) මත පමණි.
-- `adminUsers` වෙත Client writes (`create`, `update`, `delete`) සම්පූර්ණයෙන්ම තහනම්ය.
-- Normal `USER` හට `officers` වෙත ලිවීමට, CSV Import කිරීමට, හෝ වෙනත් අයගේ `userProfiles` කියවීමට/වෙනස් කිරීමට නොහැක.
+## 3. සාමාන්‍ය USER ගිණුම් වලින් Firebase UID සැඟවීම
+- සාමාන්‍ය `USER` භූමිකාව ඇති පරිශීලකයින්ට ProfileDialog තුළ හෝ වෙනත් කිසිදු තිරයක Firebase Auth UID හෝ Copy UID බොත්තම ප්‍රදර්ශනය නොවේ.
+- `Admin Reference` (UID) දිස්වන්නේ `ADMIN` භූමිකාව ඇති පරිපාලකයින්ට පමණි.
 
-## 4. Secret & Key Hygiene
+## 4. දත්ත අවමකරණය සහ Zero-Trust Firestore Rules
+- **`officers/{contactId}`:** `displayName` සහ `mobileNumber` පමණි. Client delete සැමට තහනම් (`allow delete: if false`).
+- **`userProfiles/{uid}`:** තම ගිණුම පමණක් Create/Read/Update කළ හැක. `role`/`admin`/`active` වැනි fields Client වෙතින් ලිවීම තහනම්ය.
+- **`adminUsers/{uid}`:** පරිපාලක බලතල (`role == "admin"`, `active == true`) Firebase Console තුළින් පමණක් පාලනය කෙරේ; Client writes සම්පූර්ණයෙන්ම තහනම්ය.
+
+## 5. Secret, Credential & Update Verification Hygiene
 - `.env`, `local.properties`, `google-services.json`, `*.jks`, `*.keystore`, සහ `private-data/` `.gitignore` මඟින් අවහිර කර ඇත.
-- App APK වෙතින් Live Update කරන විට Package ID, VersionCode, සහ Signing Certificate SHA-256 පරීක්ෂා කෙරේ.
+- Google Sign-In ගිණුම් කිසිවිටෙකත් password ඉල්ලන්නේ හෝ ගබඩා කරන්නේ නැත.
+- GitHub Live APK Update ස්ථාපනයට පෙර **Package ID**, **Higher VersionCode**, **Signing Certificate SHA-256**, සහ **Release `.sha256` Checksum** පරීක්ෂා කෙරේ.

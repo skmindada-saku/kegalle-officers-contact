@@ -1,65 +1,60 @@
-# පරීක්ෂණ සහ තත්ත්ව සහතික වාර්තාව (Test & Verification Report — Sinhala)
+# පරීක්ෂණ සහ තත්ත්ව සහතික වාර්තාව (Test & Verification Report — Sinhala, v1.3.0)
 
-**ව්‍යාපෘතිය:** Kegalle Police Officer's Contact App (`v1.2.0 (පෙර build)`, `lk.police.kegallecontacts`)  
-**වාර්තා දිනය:** 2026-12-15  
+**ව්‍යාපෘතිය:** Kegalle Police Officer's Contact App (`v1.3.0`, `versionCode = 6`, `lk.police.kegallecontacts`)
+**වාර්තා දිනය:** 2026-12-16
 
 ---
 
-## 1. ස්වයංක්‍රීය JVM සහ Robolectric පරීක්ෂණ (`./gradlew :app:testDebugUnitTest`)
+## 1. ස්වයංක්‍රීය JVM සහ Robolectric පරීක්ෂණ (`./gradlew :app:testDebugUnitTest --no-daemon`)
 
-**සමස්ත ප්‍රතිඵලය:** **PASS — 34 / 34 Tests Passed (0 Failures, 0 Errors, 0 Skipped)**
+**සමස්ත ප්‍රතිඵලය:** **PASS — 46 / 46 Tests Passed (0 Failures, 0 Errors, 0 Skipped)**
 
 | Test Suite | පරීක්ෂණ ගණන | තත්ත්වය | ආවරණය කරන ලද පරීක්ෂණ |
 |---|---|---|---|
-| `AuthValidationTest` | 4 | **PASS** | ලියාපදිංචි නාමය, Email, Mobile Number, Password හා Confirm Password වලංගුකරණය |
-| `ExampleRobolectricTest` | 8 | **PASS** | `lk.police.kegallecontacts` (`v1.2.0`, code `4`), `SetupRequiredScreen`, `ADMIN` vs `USER` Role UI වෙනස (USER සඳහා Add FAB / Edit / CSV සැඟවීම, Zero Delete UI), `LoginScreen` (Google Sign-In + Email + Forgot Password + Create Account), `RegisterScreen` validation, `EmailVerificationScreen`, `ProfileDialog` |
-| `FirebaseConfigAndManifestTest` | 4 | **PASS** | `AppConfig` default/custom values, placeholder detection, Google Web Client ID configuration check, Manifest permissions (`INTERNET`, `REQUEST_INSTALL_PACKAGES`, `POST_NOTIFICATIONS`) |
-| `GitHubUpdateTest` | 4 | **PASS** | `skmindada-saku/kegalle-officers-contact` Release JSON parsing, Semantic version comparison & downgrade protection, `.sha256` asset recognition, Invalid APK rejection |
-| `OfficerContactTest` | 7 | **PASS** | Rank search, Reg.No search, Sinhala Name search, Leading-zero Mobile search, Empty mobile support, Strict 2-field `toFirestoreMap()`, Deterministic Sinhala/English IDs |
-| `OfficerCsvParserTest` | 6 | **PASS** | UTF-8 BOM + Sinhala + CRLF + Quoted commas, Extra columns ignored, Missing headers error, Empty name invalidation, Duplicate deduplication, `< 500` batch splitting |
+| `AuthValidationTest` | 6 | **PASS** | ලියාපදිංචි නාමය, Email, Mobile Number, Password වලංගුකරණය, `AuthSessionPolicy` (Google Sign-In කිසිවිටෙක Email Verification Loop වෙත නොයෑම, සත්‍යාපිත Email කෙලින්ම පිවිසීම), `directoryConsent = false` පෙරනිමිය |
+| `ExampleRobolectricTest` | 10 | **PASS** | `lk.police.kegallecontacts` (`v1.3.0`, code `6`), `SetupRequiredScreen`, `ADMIN` vs `USER` UI, `ProfileDialog` තුළ සාමාන්‍ය `USER` සඳහා Firebase UID සැඟවීම (`admin_reference_uid` නොපෙන්වීම), `ADMIN` සඳහා UID පෙන්වීම, `directoryConsent` පෙරනිමි OFF switch, `RegisteredUsersScreen`, `LoginScreen` භාෂා බොත්තම, `RegisterScreen`, `EmailVerificationScreen` |
+| `LanguageLocalizationTest` | 3 | **PASS** | සිංහල (`si`) පෙරනිමිය, `SharedPreferences` භාෂා සුරැකීම, `values/strings.xml` හා `values-en/strings.xml` සියලුම යතුරු 1:1 ගැළපීම, App Restart නොකර Compose UI භාෂාව ක්ෂණිකව මාරු වීම |
+| `UserDirectoryTest` | 2 | **PASS** | `PublicDirectoryUser` තුළ UID/Email/Password නොමැති වීම සහ `displayName` + `mobileNumber` පමණක් තිබීම, නම සහ දුරකථන අංක සෙවුම් ගැළපීම |
+| `FirebaseConfigAndManifestTest` | 4 | **PASS** | `AppConfig` (`v1.3.0`, `versionCode = 6`, `skmindada-saku/kegalle-officers-contact`), Firebase placeholder/options check, Manifest permissions, Synthetic 2-field CSV pipeline |
+| `GitHubUpdateTest` | 7 | **PASS** | GitHub Release JSON & `.sha256` asset parsing, Semantic version සංසන්දනය, SHA-256 Digest සත්‍යාපනය/අවහිර කිරීම, Wrong Package/Downgrade/Signing Key Mismatch ප්‍රතික්ෂේප කිරීම, `UpdatePromptPolicy` (Cooldown + Session deduplication) |
+| `OfficerContactTest` | 7 | **PASS** | Rank/Reg.No/Sinhala Name/Mobile සෙවුම, හිස් අංක සහාය, Strict 2-field `toFirestoreMap()`, Deterministic IDs |
+| `OfficerCsvParserTest` | 6 | **PASS** | UTF-8 BOM + Sinhala + CRLF, Extra columns ignore කිරීම, Missing headers error, Duplicate deduplication, `< 500` batch splitting |
 | `ExampleUnitTest` | 1 | **PASS** | Basic JUnit sanity check |
 
 ---
 
 ## 2. Firestore Security Rules Emulator පරීක්ෂණ (`firestore.test.js`)
 
-**පරිසරය:** Local Firebase Firestore Emulator (`127.0.0.1:8085`) + `@firebase/rules-unit-testing`  
-**සමස්ත ප්‍රතිඵලය:** **PASS — 9 / 9 Tests Passed (0 Failures)**
+**පරිසරය:** Local Firebase Firestore Emulator (`127.0.0.1:8085`) + `@firebase/rules-unit-testing`
+**සමස්ත ප්‍රතිඵලය:** **PASS — 13 / 13 Tests Passed (0 Failures)**
 
 | පරීක්ෂණය | තත්ත්වය |
 |---|---|
-| 1. Unauthenticated සහ Anonymous පරිශීලකයන් `officers`, `userProfiles`, `adminUsers` වලින් සම්පූර්ණයෙන් අවහිර කිරීම | **PASS** |
-| 2. Email verify නොකළ (`email_verified == false`) ගිණුම් වලින් `officers` හා `userProfiles` අවහිර කිරීම | **PASS** |
-| 3. Verified normal `USER` (`userAccess` නොමැතිවම): `officers` read/list අවසර ඇත; create/update/delete අවහිරයි | **PASS** |
-| 4. Normal `USER`: තම `userProfiles/{uid}` පමණක් create/read/update අවසර ඇත; අන් අයගේ profiles හෝ privilege fields (`role`/`isAdmin`/`admin`) ලිවීම අවහිරයි | **PASS** |
-| 5. Normal `USER`: `adminUsers/{uid}` ලිවීම (Self-promotion), අන් අයගේ `adminUsers` කියවීම හා list කිරීම අවහිරයි | **PASS** |
-| 6. Active `ADMIN`: තම `adminUsers/{uid}` කියවීම, `userProfiles` count කියවීම, ක්ෂේත්‍ර 2ක `officers` create/update අවසර ඇත; `officers` delete අවහිරයි | **PASS** |
-| 7. Inactive හෝ non-admin `adminUsers` ලේඛන මඟින් `officers` create/update අවහිර කිරීම | **PASS** |
-| 8. `officers` Strict 2-field Schema: Admin හට පවා අමතර fields, වැරදි data types, හෝ හිස් `displayName` ලිවීම ප්‍රතික්ෂේප කිරීම | **PASS** |
-| 9. Real-time Admin revocation (`active=false` කළ සැණින් write access අහිමි වීම) සහ legacy `userAccess` collection සම්පූර්ණයෙන් අගුළු දැමීම | **PASS** |
+| 1–9. Unauthenticated/Anonymous අවහිරය, Unverified Email අවහිරය, Verified USER read-only access, Own `userProfiles` access, Anti self-promotion (`adminUsers`), Active ADMIN 2-field writes, Real-time Admin revocation, Legacy `userAccess` lockdown | **PASS (9/9)** |
+| 10. Public User Directory: Consent OFF විට `publicUserDirectory` ලිවීම අවහිර කිරීම; Consent ON විට `WriteBatch` මඟින් `publicUserDirectory` + `userDirectoryOwners` පරමාණුකව සෑදීම | **PASS** |
+| 11. Public User Directory: Document ID ලෙස Firebase UID භාවිත කිරීම අවහිර කිරීම සහ `email`/`uid`/extra fields ප්‍රතික්ෂේප කිරීම | **PASS** |
+| 12. Public User Directory: වෙනත් පරිශීලකයෙකුගේ Public Entry හෝ Ownership සංස්කරණය/මකාදැමීම සම්පූර්ණයෙන් අවහිර කිරීම | **PASS** |
+| 13. Public User Directory: හිමිකරු හට `createdAt` ආරක්ෂා කරමින් `displayName`/`mobileNumber` යාවත්කාලීන කිරීමට හා Consent ඉවත් කළ විට Delete කිරීමට අවසර දීම | **PASS** |
 
 ---
 
-## 3. Release APK Build සහ Security Hygiene පරීක්ෂා
+## 3. APK Build සහ Security Hygiene පරීක්ෂා
 
 | පරීක්ෂණය | තත්ත්වය | සටහන |
 |---|---|---|
-| Signed Release APK Build (`./gradlew :app:assembleRelease`) | **PASS** | Disposable test keystore එකක් භාවිතයෙන් `app-release.apk` (19 MB) සාර්ථකව build වී keystore ඉවත් කරන ලදී. |
-| Prohibited Pattern Scan (`signInAnonymously`, `officers` client delete) | **PASS** | `app/src/main/` තුළ කිසිදු තහනම් pattern එකක් නොමැත. |
-| AI Studio Preview Build (`compile_applet`) | **PASS** | අවසාන build verification සමඟ තහවුරු කර ඇත. |
+| Debug APK Build (`./gradlew :app:assembleDebug --no-daemon`) | **PASS** | සාර්ථකව build විය (`BUILD SUCCESSFUL`). |
+| Signed Release APK Build (`./gradlew :app:assembleRelease --no-daemon`) | **PASS** | තාවකාලික `/tmp` test keystore එකක් භාවිතයෙන් `app-release.apk` (19 MB) build වී keystore වහාම ඉවත් කරන ලදී. |
+| Sinhala/English UI & Hardcoded String Scan | **PASS** | UI සහ Repository ගොනු වල Hardcoded සිංහල වදන් නොමැත; `values/strings.xml` සහ `values-en/strings.xml` යතුරු 100% සමානයි. |
+| Prohibited Pattern Scan (`signInAnonymously`, normal-USER UID exposure) | **PASS** | `signInAnonymously` භාවිතයක් නොමැති අතර UID පෙන්වන්නේ `ADMIN` හට පමණි. |
+| AI Studio Preview Build (`compile_applet`) | **PASS** | අවසාන build verification මඟින් තහවුරු කරන ලදී. |
 
 ---
 
 ## 4. සැබෑ Cloud / External Environment මත රඳා පවතින (මෙම Workspace හි ධාවනය නොකළ) අයිතම
 
-පහත අයිතම සඳහා සැබෑ Firebase Console configuration, Google OAuth Web Client ID, GitHub Repository Push/Secrets, සහ Physical Device අවශ්‍ය වන බැවින් **NOT EXECUTED (පරිශීලක පියවර අවශ්‍යයි)** ලෙස සටහන් කරමු:
-
-| අයිතමය | තත්ත්වය | හේතුව සහ කළ යුතු පියවර |
+| අයිතමය | තත්ත්වය | කළ යුතු පියවර |
 |---|---|---|
-| Live Firebase Google Sign-In (`CredentialManager`) & Email Verification Flow | **NOT EXECUTED** | Firebase Console හි `Email/Password` සහ `Google` providers enable කර, SHA-1/SHA-256 + `GOOGLE_WEB_CLIENT_ID` සැකසීම අවශ්‍යයි (`GOOGLE_SIGNIN_SETUP_SI.md` බලන්න). |
-| Cloud Firestore Rules Live Deploy & `adminUsers/{UID}` Bootstrap | **NOT EXECUTED** | `firestore.rules` Cloud Firestore වෙත publish කර පළමු Admin UID සඳහා `adminUsers/{UID}` (`role="admin"`, `active=true`) සෑදිය යුතුය (`ADMIN_BOOTSTRAP_GUIDE_SI.md` බලන්න). |
-| GitHub Actions `v1.2.0` Release Workflow (`.github/workflows/release.yml`) | **NOT EXECUTED** | `skmindada-saku/kegalle-officers-contact` වෙත code සහ `v1.2.0` tag push කර GitHub Secrets/Variables පරීක්ෂා කළ යුතුය (`RELEASE_GUIDE_SI.md` බලන්න). |
-| Physical Device Live APK Update & Signature Verification | **NOT EXECUTED** | Public GitHub Release `v1.2.0` APK asset එක නිකුත් වූ පසු සැබෑ Android දුරකථනයකින් පරීක්ෂා කළ යුතුය. |
-
-
-**සටහන:** මෙම වාර්තාව මුල් v1.2.0 source build එකේ test ප්‍රතිඵලයයි. v1.2.1 සඳහා tests නැවත ධාවනය කළ යුතුය.
+| Cloud Firestore Rules (`v1.3.0`) Live Deploy | **NOT EXECUTED** | `firestore.rules` ගොනුව Firebase Console -> Firestore -> Rules වෙත Publish කරන්න (`FIREBASE_SETUP_GUIDE_SI.md`). |
+| Live Firebase Google Sign-In & Email Verification on Physical Device | **NOT EXECUTED** | සැබෑ Android උපාංගයක සිංහල ↔ English මාරුව, Google Sign-In, Email Verification Loop-Free පිවිසුම, සහ Opt-In Directory Toggle පරීක්ෂා කරන්න. |
+| GitHub Actions `v1.3.0` Release Workflow (`.github/workflows/release.yml`) | **NOT EXECUTED** | `RELEASE_GUIDE_SI.md` අනුව code සහ `v1.3.0` tag push කර GitHub Release APK සහ `.sha256` නිපදවීම තහවුරු කරන්න. |
+| v1.2.1 -> v1.3.0 Live Update (Same Signing Certificate Verification) | **NOT EXECUTED** | v1.2.1 ස්ථාපිත දුරකථනයක v1.3.0 GitHub Public Release මඟින් Live Update පරීක්ෂා කරන්න. |

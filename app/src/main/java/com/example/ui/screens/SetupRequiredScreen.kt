@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,16 +27,12 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -118,15 +113,14 @@ fun SetupRequiredScreen(
         }
 
         Text(
-          text =
-            "මෙම යෙදුම Firebase Cloud පද්ධතියට සම්බන්ධ කිරීමට පෙර Firebase Configuration Values ඇතුළත් කළ යුතුය.",
+          text = stringResource(R.string.setup_description),
           style = MaterialTheme.typography.bodyLarge,
           color = neo.textPrimary,
         )
 
         if (missingKeys.isNotEmpty()) {
           Text(
-            text = "සැකසිය යුතු Configuration Values:",
+            text = stringResource(R.string.setup_missing_keys_label),
             style = MaterialTheme.typography.labelLarge,
             color = PoliceRoyalBlue,
           )
@@ -155,15 +149,14 @@ fun SetupRequiredScreen(
 
         if (!detail.isNullOrBlank()) {
           Text(
-            text = "දෝෂ විස්තරය: $detail",
+            text = stringResource(R.string.setup_error_detail, detail),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.error,
           )
         }
 
         Text(
-          text =
-            "පියවර: .env හෝ local.properties ගොනුවේ (හෝ GitHub Actions Secrets තුළ) FIREBASE_API_KEY, FIREBASE_APP_ID සහ FIREBASE_PROJECT_ID සකසා APK එක නැවත Build කරන්න. සවිස්තර උපදෙස් FIREBASE_SETUP_GUIDE_SI.md සහ README_SI.md තුළ ඇත.",
+          text = stringResource(R.string.setup_instructions),
           style = MaterialTheme.typography.bodyMedium,
           color = neo.textSecondary,
         )

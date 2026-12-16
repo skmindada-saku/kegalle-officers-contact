@@ -1,5 +1,6 @@
 package com.example.csv
 
+import com.example.R
 import com.example.model.OfficerContact
 import java.io.InputStream
 import java.io.InputStreamReader
@@ -29,13 +30,19 @@ object OfficerCsvParser {
 
   fun parseString(rawContent: String): CsvParseResult {
     if (rawContent.isBlank()) {
-      return CsvParseResult.Error("CSV ගොනුව හිස්ය. වලංගු CSV ගොනුවක් තෝරන්න.")
+      return CsvParseResult.Error(
+        message = "CSV file is empty.",
+        messageResId = R.string.csv_error_empty_file,
+      )
     }
 
     val content = rawContent.removePrefix("\uFEFF")
     val rows = parseCsvRecords(content)
     if (rows.isEmpty()) {
-      return CsvParseResult.Error("CSV ගොනුවේ දත්ත හමු නොවීය.")
+      return CsvParseResult.Error(
+        message = "No data found in CSV file.",
+        messageResId = R.string.csv_error_no_data,
+      )
     }
 
     val headers = rows.first().map { it.trim() }
@@ -47,9 +54,11 @@ object OfficerCsvParser {
         if (nameColIdx == -1) add(HEADER_NAME)
         if (mobileColIdx == -1) add(HEADER_MOBILE)
       }
+      val missingText = missingCols.joinToString(", ")
       return CsvParseResult.Error(
-        "අවශ්‍ය CSV තීරු (Columns) හමු නොවීය: ${missingCols.joinToString(", ")}. " +
-          "නිවැරදි Header නාම: \"$HEADER_NAME, $HEADER_MOBILE\""
+        message = "Missing required CSV columns: $missingText. Expected: \"$HEADER_NAME, $HEADER_MOBILE\"",
+        messageResId = R.string.csv_error_missing_headers,
+        formatArgs = listOf(missingText),
       )
     }
 
@@ -60,7 +69,10 @@ object OfficerCsvParser {
 
     val dataRows = rows.drop(1)
     if (dataRows.isEmpty()) {
-      return CsvParseResult.Error("CSV Header එක පමණක් ඇත. සම්බන්ධතා දත්ත නොමැත.")
+      return CsvParseResult.Error(
+        message = "CSV contains headers only.",
+        messageResId = R.string.csv_error_header_only,
+      )
     }
 
     val seenKeys = mutableMapOf<String, Int>()
@@ -74,7 +86,6 @@ object OfficerCsvParser {
 
     dataRows.forEachIndexed { idx, cells ->
       val rowNumber = idx + 2
-      // Skip completely empty trailing lines
       if (cells.all { it.isBlank() }) {
         return@forEachIndexed
       }
@@ -91,7 +102,7 @@ object OfficerCsvParser {
             displayName = "",
             mobileNumber = rawMobile,
             isValid = false,
-            errorReason = "නිලය, අංකය සහ නම හිස්ය",
+            errorReason = "missing_name",
           )
         )
         return@forEachIndexed
@@ -106,7 +117,6 @@ object OfficerCsvParser {
       if (isDup) {
         duplicateNameCount++
         val existing = deduplicatedValid[normalizedKey]
-        // Keep non-empty mobile if an earlier duplicate had empty mobile
         if (existing != null && existing.mobileNumber.isEmpty() && rawMobile.isNotEmpty()) {
           deduplicatedValid[normalizedKey] = existing.copy(mobileNumber = rawMobile)
         }
@@ -117,7 +127,7 @@ object OfficerCsvParser {
             mobileNumber = rawMobile,
             isValid = true,
             isDuplicateInFile = true,
-            errorReason = "එකම නම නැවත පවතී (Duplicate)",
+            errorReason = "duplicate_name",
           )
         )
       } else {
@@ -136,7 +146,10 @@ object OfficerCsvParser {
     }
 
     if (allParsed.isEmpty()) {
-      return CsvParseResult.Error("CSV ගොනුවේ වලංගු පේළි හමු නොවීය.")
+      return CsvParseResult.Error(
+        message = "No valid rows found in CSV.",
+        messageResId = R.string.csv_error_no_valid_rows,
+      )
     }
 
     return CsvParseResult.Success(

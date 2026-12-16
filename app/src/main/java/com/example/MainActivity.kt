@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -22,19 +24,26 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.config.AppLanguage
 import com.example.config.FirebaseBackendState
 import com.example.config.FirebaseClientProvider
+import com.example.config.LanguageManager
 import com.example.data.AuthRepository
 import com.example.data.ContactsRepository
 import com.example.data.GitHubUpdateRepository
 import com.example.data.NetworkMonitor
+import com.example.data.PublicDirectoryRepository
 import com.example.model.AuthState
 import com.example.model.ContactsUiState
 import com.example.ui.components.Animated3DPoliceLogo
@@ -46,6 +55,7 @@ import com.example.ui.screens.EmailVerificationScreen
 import com.example.ui.screens.LoginScreen
 import com.example.ui.screens.ProfileDialog
 import com.example.ui.screens.RegisterScreen
+import com.example.ui.screens.RegisteredUsersScreen
 import com.example.ui.screens.SetupRequiredScreen
 import com.example.ui.screens.UpdateDialog
 import com.example.ui.theme.KegalleContactsTheme
@@ -53,11 +63,17 @@ import com.example.ui.theme.PoliceRoyalBlue
 import com.example.ui.theme.neoAtmosphericBackground
 import com.example.ui.viewmodel.ContactsViewModel
 import com.example.ui.viewmodel.MainViewModel
+import com.example.ui.viewmodel.RegisteredUsersViewModel
 
 private const val PREFS_NAME = "kegalle_ui_prefs"
 private const val KEY_DARK_THEME = "dark_theme"
 
 class MainActivity : ComponentActivity() {
+  override fun attachBaseContext(newBase: Context) {
+    val saved = LanguageManager.getSavedLanguage(newBase)
+    super.attachBaseContext(LanguageManager.wrapActivityContext(newBase, saved))
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
@@ -78,15 +94,45 @@ class MainActivity : ComponentActivity() {
         prefs.edit().putBoolean(KEY_DARK_THEME, next).apply()
       }
 
-      KegalleContactsTheme(darkTheme = isDarkTheme) {
-        KegalleContactsRoot(
-          backendState = backendState,
-          networkMonitor = networkMonitor,
-          authRepository = authRepository,
-          updateRepository = updateRepository,
-          isDarkTheme = isDarkTheme,
-          onToggleTheme = toggleTheme,
+      val mainViewModel: MainViewModel =
+        viewModel(
+          factory =
+            viewModelFactory {
+              initializer {
+                MainViewModel(appContext, authRepository, networkMonitor, updateRepository)
+              }
+            }
         )
+      val appLanguage by mainViewModel.appLanguage.collectAsStateWithLifecycle()
+      val toggleLanguage: () -> Unit = {
+        val nextLang =
+          if (appLanguage == AppLanguage.SINHALA) AppLanguage.ENGLISH else AppLanguage.SINHALA
+        mainViewModel.setAppLanguage(nextLang)
+      }
+
+      // Dynamically apply locale resources without app restart while preserving Activity unwrapping.
+      key(appLanguage) {
+        val localizedActivityContext =
+          remember(this@MainActivity, appLanguage) {
+            LanguageManager.wrapActivityContext(this@MainActivity, appLanguage)
+          }
+        CompositionLocalProvider(
+          LocalContext provides localizedActivityContext,
+          LocalConfiguration provides localizedActivityContext.resources.configuration,
+        ) {
+          KegalleContactsTheme(darkTheme = isDarkTheme) {
+            KegalleContactsRoot(
+              mainViewModel = mainViewModel,
+              backendState = backendState,
+              networkMonitor = networkMonitor,
+              isDarkTheme = isDarkTheme,
+              onToggleTheme = toggleTheme,
+              currentLanguage = appLanguage,
+              onSelectLanguage = mainViewModel::setAppLanguage,
+              onToggleLanguage = toggleLanguage,
+            )
+          }
+        }
       }
     }
   }
@@ -94,21 +140,27 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun KegalleContactsRoot(
+  mainViewModel: MainViewModel,
   backendState: FirebaseBackendState,
   networkMonitor: NetworkMonitor,
-  authRepository: AuthRepository,
-  updateRepository: GitHubUpdateRepository,
   isDarkTheme: Boolean,
   onToggleTheme: () -> Unit,
+  currentLanguage: AppLanguage,
+  onSelectLanguage: (AppLanguage) -> Unit,
+  onToggleLanguage: () -> Unit,
 ) {
   val context = LocalContext.current
-  val mainViewModel: MainViewModel =
-    viewModel(
-      factory =
-        viewModelFactory {
-          initializer { MainViewModel(authRepository, networkMonitor, updateRepository) }
-        }
-    )
+  val lifecycleOwner = LocalLifecycleOwner.current
+
+  DisposableEffect(lifecycleOwner) {
+    val observer = LifecycleEventObserver { _, event ->
+      if (event == Lifecycle.Event.ON_RESUME) {
+        mainViewModel.onAppResumed()
+      }
+    }
+    lifecycleOwner.lifecycle.addObserver(observer)
+    onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+  }
 
   val authState by mainViewModel.authState.collectAsStateWithLifecycle()
   val isOnline by mainViewModel.isOnline.collectAsStateWithLifecycle()
@@ -187,6 +239,8 @@ private fun KegalleContactsRoot(
           phoneOtpCapability = mainViewModel.phoneOtpCapability,
           isDarkTheme = isDarkTheme,
           onToggleTheme = onToggleTheme,
+          currentLanguage = currentLanguage,
+          onToggleLanguage = onToggleLanguage,
           availableUpdateBanner = availableUpdateBanner,
         )
       }
@@ -209,14 +263,34 @@ private fun KegalleContactsRoot(
       val readyBackend = backendState as FirebaseBackendState.Ready
       key(state.uid) {
         val contactsRepository =
-          remember(state.uid) { ContactsRepository(readyBackend.firestore, networkMonitor) }
+          remember(state.uid) {
+            ContactsRepository(readyBackend.firestore, networkMonitor, context.applicationContext)
+          }
+        val publicDirectoryRepository =
+          remember(state.uid) { PublicDirectoryRepository(readyBackend.firestore) }
+
         val contactsViewModel: ContactsViewModel =
           viewModel(
-            key = state.uid,
+            key = "contacts_${state.uid}",
             factory =
               viewModelFactory {
                 initializer {
                   ContactsViewModel(state.uid, contactsRepository, networkMonitor, context.applicationContext)
+                }
+              },
+          )
+
+        val registeredUsersViewModel: RegisteredUsersViewModel =
+          viewModel(
+            key = "users_${state.uid}",
+            factory =
+              viewModelFactory {
+                initializer {
+                  RegisteredUsersViewModel(
+                    state.uid,
+                    publicDirectoryRepository,
+                    context.applicationContext,
+                  )
                 }
               },
           )
@@ -232,7 +306,12 @@ private fun KegalleContactsRoot(
         val registeredUsersCount by contactsViewModel.registeredUsersCount.collectAsStateWithLifecycle()
         val lastCsvImportSummary by contactsViewModel.lastCsvImportSummary.collectAsStateWithLifecycle()
 
+        val publicUsersUiState by registeredUsersViewModel.uiState.collectAsStateWithLifecycle()
+        val filteredPublicUsers by registeredUsersViewModel.filteredUsers.collectAsStateWithLifecycle()
+        val publicUsersQuery by registeredUsersViewModel.searchQuery.collectAsStateWithLifecycle()
+
         var showingCsvImport by rememberSaveable(state.uid) { mutableStateOf(false) }
+        var showingRegisteredUsers by rememberSaveable(state.uid) { mutableStateOf(false) }
         var showingProfileDialog by rememberSaveable(state.uid) { mutableStateOf(false) }
         var showingAdminDashboard by rememberSaveable(state.uid) { mutableStateOf(false) }
 
@@ -263,6 +342,18 @@ private fun KegalleContactsRoot(
               showingCsvImport = false
             },
           )
+        } else if (showingRegisteredUsers) {
+          RegisteredUsersScreen(
+            uiState = publicUsersUiState,
+            filteredUsers = filteredPublicUsers,
+            searchQuery = publicUsersQuery,
+            onSearchQueryChange = registeredUsersViewModel::updateSearchQuery,
+            onOpenProfileSettings = {
+              mainViewModel.clearProfileFeedback()
+              showingProfileDialog = true
+            },
+            onBack = { showingRegisteredUsers = false },
+          )
         } else {
           ContactsDirectoryScreen(
             userEmail = state.email,
@@ -285,6 +376,7 @@ private fun KegalleContactsRoot(
                 showingCsvImport = true
               }
             },
+            onOpenRegisteredUsers = { showingRegisteredUsers = true },
             onOpenProfile = {
               mainViewModel.clearProfileFeedback()
               showingProfileDialog = true
@@ -301,6 +393,8 @@ private fun KegalleContactsRoot(
             onClearActionMessage = contactsViewModel::clearActionMessage,
             isDarkTheme = isDarkTheme,
             onToggleTheme = onToggleTheme,
+            currentLanguage = currentLanguage,
+            onToggleLanguage = onToggleLanguage,
           )
         }
 
@@ -320,14 +414,17 @@ private fun KegalleContactsRoot(
             mobileNumber = state.mobileNumber,
             role = state.role,
             providerType = state.providerType,
+            directoryConsent = state.directoryConsent,
+            currentLanguage = currentLanguage,
+            onSelectLanguage = onSelectLanguage,
             isSaving = isProfileSaving,
             feedback = profileFeedback,
             onDismiss = {
               mainViewModel.clearProfileFeedback()
               showingProfileDialog = false
             },
-            onSave = { name, mobile ->
-              mainViewModel.updateOwnProfile(name, mobile) {
+            onSave = { name, mobile, consent ->
+              mainViewModel.updateOwnProfile(name, mobile, consent) {
                 showingProfileDialog = false
               }
             },
@@ -363,7 +460,12 @@ private fun KegalleContactsRoot(
       try {
         context.startActivity(mainViewModel.createUnknownSourcesIntent())
       } catch (_: Exception) {
-        Toast.makeText(context, "Settings විවෘත කිරීමට නොහැකි විය.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(
+            context,
+            LanguageManager.getString(context, R.string.update_settings_open_failed),
+            Toast.LENGTH_SHORT,
+          )
+          .show()
       }
     },
     onInstallVerifiedApk = {
@@ -372,12 +474,8 @@ private fun KegalleContactsRoot(
         try {
           context.startActivity(intent)
         } catch (e: Exception) {
-          Toast.makeText(
-              context,
-              "ස්ථාපකය විවෘත කිරීමට නොහැකි විය: ${e.localizedMessage ?: ""}",
-              Toast.LENGTH_LONG,
-            )
-            .show()
+          val msg = LanguageManager.getString(context, R.string.update_installer_open_failed)
+          Toast.makeText(context, "$msg (${e.localizedMessage ?: ""})", Toast.LENGTH_LONG).show()
         }
       }
     },

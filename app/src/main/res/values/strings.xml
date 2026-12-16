@@ -2,19 +2,33 @@
 <resources>
     <string name="app_name">Kegalle Contacts</string>
     <string name="app_full_title">කෑගල්ල පොලිස් නිලධාරී සම්බන්ධතා</string>
-    <string name="app_subtitle">Kegalle Police Officer\'s Contact Directory</string>
+    <string name="app_subtitle">කෑගල්ල කොට්ඨාස නිලධාරී දුරකථන නාමාවලිය</string>
+
+    <!-- Language Selection -->
+    <string name="language_label">භාෂාව (Language)</string>
+    <string name="language_sinhala">සිංහල</string>
+    <string name="language_english">English</string>
+    <string name="language_short_si">සිං</string>
+    <string name="language_short_en">EN</string>
+    <string name="language_switch_description">භාෂාව මාරු කරන්න</string>
 
     <!-- Navigation & Screen Titles -->
     <string name="title_contacts">නිලධාරී සම්බන්ධතා</string>
+    <string name="title_registered_users">ලියාපදිංචි පරිශීලකයින්</string>
     <string name="title_login">නිලධාරී පිවිසුම</string>
     <string name="title_add_contact">නව සම්බන්ධතාව</string>
     <string name="title_edit_contact">සංස්කරණය කරන්න</string>
     <string name="title_csv_import">CSV Import</string>
     <string name="title_updates">යාවත්කාලීන පරීක්ෂා කරන්න</string>
     <string name="title_setup_required">Firebase සැකසීම අවශ්‍යයි</string>
+    <string name="title_register">නව ගිණුමක් සාදන්න</string>
+    <string name="title_verify_email">විද්‍යුත් තැපෑල සත්‍යාපනය</string>
+    <string name="title_profile">මගේ පැතිකඩ</string>
+    <string name="title_admin_dashboard">පරිපාලක පුවරුව</string>
 
     <!-- Search & Contact Actions -->
     <string name="search_hint">සොයන්න (නිලය, අංකය, නම, දුරකථන)</string>
+    <string name="search_users_hint">සොයන්න (නම හෝ දුරකථන අංකය)</string>
     <string name="clear_search">සෙවුම හිස් කරන්න</string>
     <string name="action_call">ඇමතුමක් ලබාගන්න</string>
     <string name="action_message">පණිවිඩයක් යවන්න</string>
@@ -22,73 +36,268 @@
     <string name="action_add_contact">නව සම්බන්ධතාව</string>
     <string name="action_save">සුරකින්න</string>
     <string name="action_cancel">අවලංගු කරන්න</string>
+    <string name="action_close">වසන්න</string>
+    <string name="action_ok">හරි</string>
+    <string name="action_send">යවන්න</string>
     <string name="action_logout">පිටවන්න</string>
     <string name="action_retry">නැවත උත්සාහ කරන්න</string>
     <string name="action_back">ආපසු</string>
+    <string name="action_install">ස්ථාපනය</string>
 
-    <!-- Form Labels -->
-    <string name="label_display_name">Rank Reg.No Name (නිලය, අංකය සහ නම)</string>
-    <string name="label_mobile_number">Mobile Number (දුරකථන අංකය - විකල්ප)</string>
-    <string name="label_email">විද්‍යුත් තැපෑල (Email Address)</string>
+    <!-- Form Labels & Hints -->
+    <string name="label_display_name">නිලය, අංකය සහ නම (Rank Reg.No Name)</string>
+    <string name="hint_display_name">උදා: PC 45120 කේ.පී. සමන්</string>
+    <string name="label_mobile_number">ජංගම දුරකථන අංකය (විකල්ප)</string>
+    <string name="hint_mobile_number">උදා: 0712345678 හෝ +94712345678</string>
+    <string name="label_full_name">සම්පූර්ණ නම</string>
+    <string name="label_mobile_required">ජංගම දුරකථන අංකය</string>
+    <string name="hint_mobile_short">උදා: 0712345678</string>
+    <string name="label_email">විද්‍යුත් තැපෑල (Email)</string>
     <string name="label_password">මුරපදය (Password)</string>
-    <string name="action_login">පිවිසෙන්න (Login)</string>
+    <string name="label_password_min">මුරපදය (අවම අක්ෂර 6)</string>
+    <string name="label_confirm_password">මුරපදය තහවුරු කරන්න</string>
+    <string name="action_login">පිවිසෙන්න</string>
+    <string name="action_register">ගිණුම සාදන්න</string>
     <string name="error_name_required">නිලය, රෙජිස්ටර් අංකය සහ නම අනිවාර්ය වේ.</string>
     <string name="no_mobile_number">දුරකථන අංකය ඇතුළත් කර නොමැත</string>
     <string name="no_dialer_app">දුරකථන ඇමතුම් යෙදුමක් හමු නොවීය.</string>
     <string name="no_sms_app">SMS පණිවිඩ යෙදුමක් හමු නොවීය.</string>
+    <string name="show_password">මුරපදය පෙන්වන්න</string>
+    <string name="hide_password">මුරපදය සඟවන්න</string>
 
-    <!-- Auth & Access Control -->
+    <!-- Auth, Registration & Verification -->
     <string name="auth_admin_only_note">සියලුම සත්‍යාපිත පරිශීලකයින්ට නාමාවලිය කියවීමේ ප්‍රවේශය හිමිවේ. සම්බන්ධතා එකතු කිරීම හා සංස්කරණය කිරීම Admin හට පමණි.</string>
+    <string name="auth_or_email">හෝ Email මඟින්</string>
+    <string name="auth_brand_footer">KEGALLE POLICE</string>
     <string name="action_continue_google">Google ගිණුමෙන් පිවිසෙන්න</string>
-    <string name="action_create_account">නව ගිණුමක් සාදන්න (Create Account)</string>
+    <string name="action_create_account">නව ගිණුමක් සාදන්න</string>
     <string name="action_forgot_password">මුරපදය අමතකද?</string>
-    <string name="title_register">නව ගිණුමක් සාදන්න</string>
-    <string name="title_verify_email">විද්‍යුත් තැපෑල සත්‍යාපනය</string>
-    <string name="title_profile">මගේ පැතිකඩ (Profile)</string>
-    <string name="title_admin_dashboard">පරිපාලක පුවරුව (Admin)</string>
-    <string name="nav_profile">පැතිකඩ</string>
-    <string name="nav_admin">Admin</string>
+    <string name="already_have_account">දැනටමත් ගිණුමක් තිබේද? පිවිසෙන්න</string>
+    <string name="register_subtitle">සාමාන්‍ය පරිශීලක (USER) ගිණුම ස්වයංක්‍රීයව ලියාපදිංචි වේ. විද්‍යුත් තැපෑල සත්‍යාපනය අනිවාර්ය වේ.</string>
+    <string name="forgot_password_title">මුරපදය නැවත සකසන්න</string>
+    <string name="forgot_password_desc">ඔබගේ ලියාපදිංචි විද්‍යුත් තැපැල් ලිපිනය ඇතුළත් කරන්න. මුරපදය නැවත සැකසීමේ සබැඳිය එම ලිපිනයට යවනු ලැබේ.</string>
+    <string name="forgot_password_sent">මුරපදය නැවත සැකසීමේ සබැඳිය %1$s වෙත යවා ඇත.</string>
+    <string name="forgot_password_failed">මුරපදය නැවත සැකසීමේ Email යැවීම අසාර්ථක විය.</string>
+    <string name="verify_email_instructions">නාමාවලියට ප්‍රවේශ වීමට පෙර %1$s වෙත එවූ සත්‍යාපන සබැඳිය (Verification Link) Click කරන්න. Inbox හි නොපෙනේ නම් Spam/Junk Folder පරීක්ෂා කරන්න.</string>
+    <string name="verify_email_check_button">මම Email සත්‍යාපනය කළා — ඉදිරියට යන්න</string>
+    <string name="verify_email_resend_button">සත්‍යාපන Email නැවත යවන්න</string>
+    <string name="verify_email_switch_account">වෙනත් ගිණුමකින් පිවිසෙන්න</string>
+    <string name="verify_email_pending_notice">පිවිසීමට පෙර ඔබගේ විද්‍යුත් තැපෑල සත්‍යාපනය කළ යුතුය.</string>
+    <string name="verify_email_sent_notice">සත්‍යාපන සබැඳිය %1$s වෙත යවා ඇත. එය Click කිරීමෙන් පසු ඉදිරියට යන්න ඔබන්න.</string>
+    <string name="verify_email_send_failed">ගිණුම සාදන ලදී, නමුත් සත්‍යාපන Email යැවීමේදී ගැටළුවක් ඇති විය: %1$s</string>
+    <string name="verify_email_not_yet">විද්‍යුත් තැපෑල තවම සත්‍යාපනය කර නොමැත. කරුණාකර Inbox හෝ Spam පරීක්ෂා කර සබැඳිය Click කරන්න.</string>
+    <string name="verify_email_resent">නව සත්‍යාපන Email පණිවිඩයක් %1$s වෙත යවන ලදී.</string>
+    <string name="verify_check_failed">සත්‍යාපන තත්ත්වය පරීක්ෂා කිරීම අසාර්ථක විය.</string>
+    <string name="verify_resend_failed">සත්‍යාපන Email නැවත යැවීම අසාර්ථක විය.</string>
+    <string name="phone_otp_chip">Phone OTP</string>
+    <string name="phone_otp_dialog_title">Phone OTP (Spark Plan)</string>
+    <string name="phone_otp_notice">දුරකථන OTP (SMS) පිවිසුම විකල්ප විශේෂාංගයක් ලෙස සැලසුම් කර ඇත. දැනට Firebase Spark සැලැස්ම භාවිත කරන බැවින් SMS OTP සඳහා Blaze සැලැස්ම සහ Play Integrity සැකසීම අවශ්‍ය වේ. කරුණාකර Google හෝ Email/Password මඟින් පිවිසෙන්න.</string>
+
+    <!-- Validation & Auth Errors -->
+    <string name="error_firebase_not_configured">Firebase සැකසීම සම්පූර්ණ කර නොමැත.</string>
+    <string name="error_name_empty">සම්පූර්ණ නම ඇතුළත් කරන්න.</string>
+    <string name="error_name_too_short">නම අක්ෂර 2 කට වඩා වැඩි විය යුතුය.</string>
+    <string name="error_name_too_long">නම අක්ෂර 200 ට වඩා අඩු විය යුතුය.</string>
+    <string name="error_email_empty">විද්‍යුත් තැපෑල ඇතුළත් කරන්න.</string>
+    <string name="error_email_invalid">වලංගු විද්‍යුත් තැපැල් ලිපිනයක් ඇතුළත් කරන්න.</string>
+    <string name="error_mobile_empty">ජංගම දුරකථන අංකය ඇතුළත් කරන්න.</string>
+    <string name="error_mobile_too_long">දුරකථන අංකය අක්ෂර 40 ට වඩා අඩු විය යුතුය.</string>
+    <string name="error_mobile_chars">දුරකථන අංකයට ඉලක්කම් සහ + ලකුණ පමණක් භාවිත කරන්න.</string>
+    <string name="error_mobile_invalid">වලංගු දුරකථන අංකයක් ඇතුළත් කරන්න (උදා: 0712345678 හෝ +94712345678).</string>
+    <string name="error_password_empty">මුරපදය ඇතුළත් කරන්න.</string>
+    <string name="error_password_short">මුරපදය අවම වශයෙන් අක්ෂර 6 ක් විය යුතුය.</string>
+    <string name="error_confirm_password_empty">මුරපදය නැවත ඇතුළත් කරන්න.</string>
+    <string name="error_password_mismatch">මුරපද දෙක නොගැළපේ.</string>
+    <string name="error_login_failed">පිවිසීම අසාර්ථක විය.</string>
+    <string name="error_register_failed">ගිණුම නිර්මාණය කිරීම අසාර්ථක විය.</string>
+    <string name="error_login_requires_internet">අන්තර්ජාල සම්බන්ධතාව පරීක්ෂා කරන්න. පිවිසීමට අන්තර්ජාලය අවශ්‍ය වේ.</string>
+    <string name="error_register_requires_internet">ගිණුම සෑදීමට අන්තර්ජාල සම්බන්ධතාව අවශ්‍ය වේ.</string>
+    <string name="error_google_requires_internet">Google මඟින් පිවිසීමට අන්තර්ජාල සම්බන්ධතාව අවශ්‍ය වේ.</string>
+    <string name="error_google_not_configured">Google Sign-In සැකසීම සම්පූර්ණ නැත (GOOGLE_WEB_CLIENT_ID අවශ්‍ය වේ).</string>
+    <string name="error_google_no_activity">Google පිවිසුම ආරම්භ කිරීමට පිටු සන්දර්භය හමු නොවීය.</string>
+    <string name="error_google_empty_token">Google පිවිසුම් අවසරය හිස් විය.</string>
+    <string name="error_google_unexpected_credential">අනපේක්ෂිත Google පිවිසුම් තොරතුරකි.</string>
+    <string name="error_google_no_credential">මෙම උපාංගයේ Google ගිණුමක් සොයාගත නොහැකි විය හෝ Google Sign-In සැකසීම අසම්පූර්ණයි.</string>
+    <string name="error_google_signin_failed">Google පිවිසුම අසාර්ථක විය.</string>
+    <string name="error_no_active_session">වලංගු පරිශීලක සැසියක් නොමැත.</string>
+    <string name="error_login_required">පිවිසීම අවශ්‍ය වේ.</string>
+    <string name="error_weak_password">මුරපදය දුර්වලයි — අවම වශයෙන් අක්ෂර 6 ක් භාවිත කරන්න.</string>
+    <string name="error_email_collision">මෙම විද්‍යුත් තැපෑලෙන් දැනටමත් ගිණුමක් ඇත. කරුණාකර පිවිසීම භාවිත කරන්න.</string>
+    <string name="error_invalid_credentials">විද්‍යුත් තැපෑල හෝ මුරපදය වැරදියි.</string>
+    <string name="error_too_many_requests">බොහෝ උත්සාහයන් ඇත. මොහොතකින් නැවත උත්සාහ කරන්න.</string>
+    <string name="error_session_expired">ඔබගේ පිවිසුම් සැසිය කල් ඉකුත් වී ඇත. කරුණාකර නැවත පිවිසෙන්න.</string>
+    <string name="error_permission_denied">අනුමැතිය නොමැත — මෙම ක්‍රියාව සඳහා ප්‍රවේශ අවසර නොමැත.</string>
     <string name="error_not_authorized">අනුමැතිය නොමැත</string>
     <string name="error_access_revoked">අනුමැතිය නොමැත — ඔබගේ ප්‍රවේශ අනුමැතිය අවලංගු කර ඇත. කරුණාකර පරිපාලක අමතන්න.</string>
     <string name="error_account_inactive">අනුමැතිය නොමැත — කරුණාකර නැවත පිවිසෙන්න.</string>
     <string name="error_check_internet">අන්තර්ජාල සම්බන්ධතාව පරීක්ෂා කරන්න</string>
+    <string name="error_generic_try_again">කරුණාකර මොහොතකින් නැවත උත්සාහ කරන්න.</string>
 
-    <!-- Cloud Sync Status -->
+    <!-- Profile, Consent & Admin Dashboard -->
+    <string name="provider_google">Google ගිණුම</string>
+    <string name="provider_email">Email / Password</string>
+    <string name="provider_phone">Phone OTP</string>
+    <string name="role_admin">ADMIN</string>
+    <string name="role_user">USER</string>
+    <string name="default_officer_fallback">නිලධාරී</string>
+    <string name="profile_uid_admin_label">පරිපාලක යොමු අංකය (Admin Reference)</string>
+    <string name="profile_uid_copied">පිටපත් කරන ලදී.</string>
+    <string name="action_copy">පිටපත් කරන්න</string>
+    <string name="profile_directory_consent_label">මගේ නම සහ දුරකථන අංකය අනෙකුත් පරිශීලකයින්ට පෙන්වීමට අවසර දෙමි.</string>
+    <string name="profile_directory_consent_desc">මෙය සක්‍රිය කළහොත් ඔබගේ නම සහ ජංගම දුරකථන අංකය පමණක් සත්‍යාපිත යෙදුම් පරිශීලකයින්ට ලියාපදිංචි පරිශීලක නාමාවලියේ දිස්වේ. ඔබගේ විද්‍යුත් තැපෑල හෝ පෞද්ගලික තොරතුරු ප්‍රදර්ශනය නොවේ.</string>
+    <string name="profile_directory_consent_requires_internet">පොදු නාමාවලි අවසරය වෙනස් කිරීමට අන්තර්ජාල සම්බන්ධතාව අවශ්‍ය වේ.</string>
+    <string name="profile_updated_success">ඔබගේ පැතිකඩ සාර්ථකව යාවත්කාලීන කරන ලදී.</string>
+    <string name="profile_save_failed">පැතිකඩ සුරැකීම අසාර්ථක විය.</string>
+    <string name="profile_mobile_prompt">ඔබගේ ජංගම දුරකථන අංකය පැතිකඩට එක් කරන්න</string>
+    <string name="admin_officers_count_label">නිලධාරී සම්බන්ධතා</string>
+    <string name="admin_users_count_label">ලියාපදිංචි පරිශීලකයින්</string>
+    <string name="admin_last_csv_title">අවසන් CSV Import සාරාංශය</string>
+    <string name="admin_last_csv_body">සුරකින ලද: %1$d / %2$d (සුරැකුණු අංක: %3$d)\nවේලාව: %4$s</string>
+    <string name="admin_csv_button">CSV මඟින් නිලධාරීන් Import කරන්න</string>
+    <string name="admin_release_check_with_update">GitHub නවතම Release (v%1$s)</string>
+    <string name="admin_release_check_current">GitHub Release පරීක්ෂා කරන්න (v%1$s)</string>
+    <string name="admin_role_footer">පරිපාලක භූමිකාව Firebase Console තුළින් පමණක් පාලනය කෙරේ. GitHub Release ප්‍රකාශනය RELEASE_GUIDE_SI.md අනුව සිදු කරන්න.</string>
+    <string name="admin_only_add_error">නව සම්බන්ධතා එකතු කළ හැක්කේ පරිපාලක (Admin) හට පමණි.</string>
+    <string name="admin_only_edit_error">සම්බන්ධතා සංස්කරණය කළ හැක්කේ පරිපාලක (Admin) හට පමණි.</string>
+    <string name="admin_only_save_error">පරිපාලක (Admin) අවසර නොමැතිව සම්බන්ධතා වෙනස් කළ නොහැක.</string>
+    <string name="admin_only_csv_error">CSV Import සිදු කළ හැක්කේ පරිපාලක (Admin) හට පමණි.</string>
+    <string name="admin_only_stats_error">පරිපාලක අවසර අවශ්‍ය වේ.</string>
+
+    <!-- Registered Users Directory -->
+    <string name="registered_users_subtitle">අවසර ලබා දුන් පරිශීලකයින් (%1$d)</string>
+    <string name="registered_users_privacy_notice">මෙහි දිස්වන්නේ තම නම සහ දුරකථන අංකය පෙන්වීමට පැතිකඩෙන් කැමැත්ත ලබා දුන් පරිශීලකයින් පමණි.</string>
+    <string name="registered_users_empty">තවමත් පොදු නාමාවලියට එක් වූ පරිශීලකයින් නොමැත.</string>
+    <string name="registered_users_search_empty">සෙවුමට ගැළපෙන පරිශීලකයින් හමු නොවීය.</string>
+    <string name="registered_users_loading">ලියාපදිංචි පරිශීලකයින් පූරණය වෙමින් පවතී…</string>
+    <string name="registered_users_error">ලියාපදිංචි පරිශීලකයින් ලබා ගැනීමට නොහැකි විය.</string>
+    <string name="registered_users_manage_consent">මගේ පැතිකඩ සැකසුම්</string>
+
+    <!-- Directory Dashboard & Navigation -->
+    <string name="header_all_contacts">සියලුම සම්බන්ධතා</string>
+    <string name="header_identity_subtitle">නිලධාරීන් %1$d • %2$s</string>
+    <string name="header_count_only">නිලධාරීන් %1$d</string>
+    <string name="contacts_section_count">සම්බන්ධතා (%1$d)</string>
+    <string name="filter_missing_chip">අංක රහිත ×</string>
+    <string name="sort_az">A-Z</string>
+    <string name="sort_za">Z-A</string>
+    <string name="stat_all_contacts">මුළු ගණන</string>
+    <string name="stat_missing_mobile">අංක රහිත</string>
+    <string name="stat_last_sync">Cloud Sync</string>
+    <string name="stat_sync_live">සජීවී</string>
+    <string name="stat_sync_syncing">Sync…</string>
+    <string name="stat_sync_pending">පොරොත්තු</string>
+    <string name="stat_sync_offline">Offline</string>
+    <string name="stat_sync_error">දෝෂය</string>
+    <string name="nav_contacts">සම්බන්ධතා</string>
+    <string name="nav_users">පරිශීලකයින්</string>
+    <string name="nav_csv_import">CSV</string>
+    <string name="nav_updates">Update</string>
+    <string name="nav_profile">පැතිකඩ</string>
+    <string name="nav_admin">Admin</string>
+    <string name="nav_more">වැඩිදුර</string>
+    <string name="toggle_theme">තේමාව මාරු කරන්න</string>
+    <string name="theme_light_mode">දිවා තේමාව (Light Mode)</string>
+    <string name="theme_dark_mode">රාත්‍රී තේමාව (Dark Mode)</string>
+    <string name="menu_security_info">දත්ත ආරක්ෂණ උපදෙස්</string>
+    <string name="security_dialog_title">දත්ත ආරක්ෂාව සහ Offline සීමාවන්</string>
+    <string name="security_dialog_body">1. නිලධාරී නාමාවලිය තුළ නිලය/අංකය/නම සහ දුරකථන අංකය පමණක් ගබඩා වේ.\n\n2. සත්‍යාපිත සියලු පරිශීලකයින්ට (USER) නාමාවලිය කියවිය හැකි අතර සම්බන්ධතා එකතු කිරීම හා වෙනස් කිරීම ADMIN හට පමණි.\n\n3. ලියාපදිංචි පරිශීලක නාමාවලියේ ඔබගේ නම හා අංකය දිස්වන්නේ ඔබ පැතිකඩෙන් පැහැදිලිව අවසර දුනහොත් පමණි.\n\n4. දුරකථනය වෙනත් අයෙකුට භාර දීමට පෙර Logout වී App Data Clear කිරීම හෝ Uninstall කිරීම සිදු කරන්න.</string>
+
+    <!-- Cloud Sync Status & Repository Messages -->
     <string name="sync_label">Cloud Sync</string>
     <string name="sync_synced">Cloud Sync සම්පූර්ණයි</string>
+    <string name="sync_synced_title">සියල්ල සමමුහුර්තයි</string>
+    <string name="sync_synced_subtitle">නිලධාරී සම්බන්ධතා %1$d Cloud හා යාවත්කාලීනයි</string>
     <string name="sync_syncing">සමමුහුර්ත වෙමින් පවතී…</string>
-    <string name="sync_pending">Pending Writes (අන්තර්ජාලය ලැබුණු පසු යාවත්කාලීන වේ)</string>
-    <string name="sync_offline">Offline මාදිලිය (Cache දත්ත පෙන්වයි)</string>
+    <string name="sync_syncing_subtitle">Cloud දත්ත පරීක්ෂා කරමින් පවතී (%1$d)</string>
+    <string name="sync_pending">පොරොත්තු සුරැකීම්</string>
+    <string name="sync_pending_subtitle">අන්තර්ජාලය ලැබුණු වහාම Cloud වෙත සුරැකේ</string>
+    <string name="sync_offline">Offline මාදිලිය</string>
+    <string name="sync_offline_subtitle">පෙර Cache වූ නිලධාරී දත්ත (%1$d) පෙන්වයි</string>
     <string name="sync_error">Cloud Sync දෝෂයකි</string>
+    <string name="sync_error_subtitle">Cloud සම්බන්ධතාව පරීක්ෂා කරන්න</string>
+    <string name="contact_added_online">නව සම්බන්ධතාව Cloud වෙත සුරකින ලදී.</string>
+    <string name="contact_added_offline">සුරකින ලදී (අන්තර්ජාලය ලැබුණු පසු Cloud Sync වේ).</string>
+    <string name="contact_updated_online">සම්බන්ධතාව යාවත්කාලීන කරන ලදී.</string>
+    <string name="contact_updated_offline">යාවත්කාලීන කරන ලදී (අන්තර්ජාලය ලැබුණු පසු Cloud Sync වේ).</string>
+    <string name="contact_save_failed">සුරැකීම අසාර්ථක විය.</string>
+    <string name="contact_invalid_id">වලංගු Contact ID එකක් නොමැත.</string>
+    <string name="contacts_load_permission_error">අනුමැතිය නොමැත — සම්බන්ධතා කියවීමට පෙර ඔබගේ විද්‍යුත් තැපෑල සත්‍යාපනය කර ඇති බව තහවුරු කරන්න.</string>
+    <string name="contacts_load_failed">සම්බන්ධතා ලබා ගැනීමේදී දෝෂයක් ඇති විය.</string>
 
     <!-- CSV Import -->
     <string name="csv_select_file">CSV ගොනුව තෝරන්න</string>
     <string name="csv_confirm_import">Cloud වෙත Import කරන්න</string>
     <string name="csv_do_not_close">Import අවසන් වන තුරු App එක වසා නොදමන්න.</string>
     <string name="csv_requires_internet">CSV Import සඳහා අන්තර්ජාල සම්බන්ධතාව අනිවාර්ය වේ. අන්තර්ජාල සම්බන්ධතාව පරීක්ෂා කරන්න.</string>
+    <string name="csv_format_title">CSV ආකෘතිය සහ දත්ත ආරක්ෂාව</string>
+    <string name="csv_format_rules">• අවශ්‍ය Columns: \"Rank Reg.No Name\" සහ \"Mobile Number\" පමණි.\n• ID, NIC Number, Branch, Duty Detail, Status හෝ වෙනත් Columns Cloud වෙත Save නොවේ.\n• Mobile Number හි 0 හා +94 අගයන් Text ලෙසම සුරැකේ.\n• CSV හි Mobile Number හිස් නම් දැනට පවතින වලංගු අංකය මකා නොදැමේ.</string>
+    <string name="csv_parsing">CSV ගොනුව පරීක්ෂා වෙමින් පවතී…</string>
+    <string name="csv_preview_title">Import පෙරදසුන (Preview)</string>
+    <string name="csv_metric_total">මුළු පේළි (Total Records)</string>
+    <string name="csv_metric_valid">වලංගු අද්විතීය වාර්තා (Valid)</string>
+    <string name="csv_metric_missing_mobile">හිස් දුරකථන අංක (Missing Mobile)</string>
+    <string name="csv_metric_missing_name">හිස් නම් (Missing Names)</string>
+    <string name="csv_metric_duplicates">ද්විත්ව නම් (Duplicates)</string>
+    <string name="csv_metric_invalid">අවලංගු වාර්තා (Invalid)</string>
+    <string name="csv_ignored_columns">නොසලකා හරින ලද අමතර Columns (Save නොවේ): %1$s</string>
+    <string name="csv_sample_records">නියැදි වාර්තා (පළමු %1$d):</string>
+    <string name="csv_empty_mobile_tag">(අංකය හිස්)</string>
+    <string name="csv_retry_failed_count">අසාර්ථක කොටස් (%1$d) නැවත උත්සාහ කරන්න</string>
+    <string name="csv_uploading_batches">Cloud වෙත Upload වෙමින් පවතී (%1$d/%2$d කණ්ඩායම්)…</string>
+    <string name="csv_import_completed">CSV Import සාර්ථකව අවසන් විය!</string>
+    <string name="csv_import_partial_failed">CSV Import අර්ධ වශයෙන් අසාර්ථක විය</string>
+    <string name="csv_import_progress_summary">සුරකින ලද සම්බන්ධතා: %1$d / %2$d\nසුරැකුණු පැරණි දුරකථන අංක: %3$d</string>
+    <string name="csv_retry_failed_button">අසාර්ථක කොටස් නැවත Import කරන්න</string>
+    <string name="csv_import_prompt_empty">CSV මඟින් සම්බන්ධතා Import කරන්න</string>
+    <string name="csv_open_failed">තෝරාගත් CSV ගොනුව විවෘත කිරීමට නොහැකි විය.</string>
+    <string name="csv_read_failed">CSV ගොනුව කියවීමේදී දෝෂයක් ඇති විය.</string>
+    <string name="csv_error_empty_file">CSV ගොනුව හිස්ය. වලංගු CSV ගොනුවක් තෝරන්න.</string>
+    <string name="csv_error_no_data">CSV ගොනුවේ දත්ත හමු නොවීය.</string>
+    <string name="csv_error_missing_headers">අවශ්‍ය CSV තීරු (Columns) හමු නොවීය: %1$s. නිවැරදි Header නාම: \"Rank Reg.No Name, Mobile Number\"</string>
+    <string name="csv_error_header_only">CSV Header එක පමණක් ඇත. සම්බන්ධතා දත්ත නොමැත.</string>
+    <string name="csv_error_no_valid_rows">CSV ගොනුවේ වලංගු පේළි හමු නොවීය.</string>
+    <string name="csv_interrupted_offline">Import අතරතුර අන්තර්ජාල සම්බන්ධතාව විසන්ධි විය.</string>
 
-    <!-- App Update -->
+    <!-- App Update & Setup -->
     <string name="update_check_button">යාවත්කාලීන පරීක්ෂා කරන්න</string>
+    <string name="update_banner_chip">v%1$s යාවත්කාලීනය</string>
     <string name="update_current_version">වත්මන් අනුවාදය</string>
     <string name="update_latest_version">නවතම අනුවාදය</string>
     <string name="update_available">නව යාවත්කාලීනයක් ඇත</string>
     <string name="update_not_available">ඔබ භාවිත කරන්නේ නවතම අනුවාදයයි.</string>
+    <string name="update_checking">GitHub Releases පරීක්ෂා කරමින් පවතී…</string>
+    <string name="update_release_notes_header">වෙනස්කම් සටහන (Release Notes):</string>
+    <string name="update_downloading">APK බාගත වෙමින් පවතී (%1$d%%)…</string>
+    <string name="update_verified_ready">APK සත්‍යාපනය සම්පූර්ණයි (v%1$s, code %2$d).</string>
+    <string name="update_permission_notice">Live Update ස්ථාපනය කිරීමට Android Settings හි \'Install unknown apps\' අවසරය සක්‍රිය කර ආපසු පැමිණෙන්න.</string>
+    <string name="update_permission_toast">APK ස්ථාපනය සඳහා \'Install unknown apps\' අවසරය සක්‍රිය කරන්න.</string>
     <string name="update_download">APK බාගත කරන්න</string>
     <string name="update_install">යාවත්කාලීනය ස්ථාපනය කරන්න</string>
     <string name="update_grant_permission">ස්ථාපන අවසරය ලබා දෙන්න</string>
+    <string name="update_github_not_configured">GitHub Repository සැකසීම සම්පූර්ණ නැත. Public GitHub Releases නොමැතිව Update පරීක්ෂාව ක්‍රියා නොකරයි.</string>
+    <string name="update_not_found_404">GitHub Public Release එකක් හමු නොවීය (404). Repository සහ Release Public බව තහවුරු කරන්න.</string>
+    <string name="update_rate_limit_403">GitHub API සීමාව ඉක්මවා ඇත (403). මොහොතකින් නැවත උත්සාහ කරන්න.</string>
+    <string name="update_check_http_error">යාවත්කාලීන පරීක්ෂාව අසාර්ථක විය (HTTP %1$d).</string>
+    <string name="update_parse_error">GitHub Release දත්ත කියවීමට නොහැකි විය.</string>
+    <string name="update_check_failed">යාවත්කාලීන පරීක්ෂා කිරීමේදී දෝෂයක් ඇති විය.</string>
+    <string name="update_no_apk_asset">මෙම Release එකේ APK ගොනුවක් අමුණා නොමැත.</string>
+    <string name="update_download_http_error">APK බාගත කිරීම අසාර්ථක විය (HTTP %1$d).</string>
+    <string name="update_download_empty">APK දත්ත හිස්ය.</string>
+    <string name="update_download_failed">APK බාගත කිරීමේදී දෝෂයක් ඇති විය.</string>
+    <string name="update_invalid_apk">බාගත කළ APK ගොනුව වලංගු නොවේ.</string>
+    <string name="update_corrupted_apk">APK ගොනුව කියවීමට නොහැකි විය.</string>
+    <string name="update_wrong_package">APK පැකේජ නාමය නොගැළපේ (%1$s). ස්ථාපනය අවහිර කරන ලදී.</string>
+    <string name="update_downgrade_blocked">අනුවාද අවපාතනය අවහිර කරන ලදී. නව අනුවාද කේතය (%1$d) වත්මන් කේතයට (%2$d) වඩා වැඩි විය යුතුය.</string>
+    <string name="update_wrong_signature">APK අත්සන (Signing Key) නොගැළපේ! වෙනත් Keystore එකකින් Sign කළ APK එකක් ස්ථාපනය කළ නොහැක.</string>
+    <string name="update_sha256_mismatch">APK ආරක්ෂක Checksum (SHA-256) නොගැළපේ. ගොනුව දෝෂ සහිත විය හැකිය.</string>
+    <string name="update_settings_open_failed">Settings විවෘත කිරීමට නොහැකි විය.</string>
+    <string name="update_installer_open_failed">ස්ථාපකය විවෘත කිරීමට නොහැකි විය.</string>
 
-    <!-- Directory Dashboard & Navigation -->
-    <string name="header_all_contacts">සියලුම සම්බන්ධතා</string>
-    <string name="stat_all_contacts">මුළු ගණන</string>
-    <string name="stat_missing_mobile">අංක රහිත</string>
-    <string name="stat_last_sync">Cloud Sync</string>
-    <string name="nav_contacts">සම්බන්ධතා</string>
-    <string name="nav_csv_import">CSV</string>
-    <string name="nav_updates">Update</string>
-    <string name="nav_more">වැඩිදුර</string>
-    <string name="toggle_theme">තේමාව මාරු කරන්න</string>
-
-    <!-- Empty & States -->
+    <!-- Setup Screen & Empty States -->
+    <string name="setup_description">මෙම යෙදුම Firebase Cloud පද්ධතියට සම්බන්ධ කිරීමට පෙර Firebase Configuration Values ඇතුළත් කළ යුතුය.</string>
+    <string name="setup_missing_keys_label">සැකසිය යුතු Configuration Values:</string>
+    <string name="setup_error_detail">දෝෂ විස්තරය: %1$s</string>
+    <string name="setup_instructions">පියවර: .env හෝ local.properties ගොනුවේ (හෝ GitHub Actions Secrets තුළ) FIREBASE_API_KEY, FIREBASE_APP_ID සහ FIREBASE_PROJECT_ID සකසා APK එක නැවත Build කරන්න.</string>
     <string name="empty_contacts">සම්බන්ධතා කිසිවක් හමු නොවීය.</string>
     <string name="loading_contacts">සම්බන්ධතා පූරණය වෙමින් පවතී…</string>
 </resources>

@@ -1,4 +1,4 @@
-# ගැටළු නිරාකරණ මාර්ගෝපදේශය (TROUBLESHOOTING_SI.md — v1.2.1)
+# ගැටළු නිරාකරණ මාර්ගෝපදේශය (TROUBLESHOOTING_SI.md — v1.2.0)
 
 ## 1. Google Sign-In දෝෂ
 - **"GOOGLE_WEB_CLIENT_ID අවශ්‍ය වේ" / NoCredentialException:**

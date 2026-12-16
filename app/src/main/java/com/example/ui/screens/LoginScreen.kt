@@ -30,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
@@ -64,6 +65,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -76,6 +78,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.config.AppConfig
+import com.example.config.AppLanguage
+import com.example.config.LanguageManager
 import com.example.data.AuthValidation
 import com.example.data.GitHubReleaseInfo
 import com.example.data.PhoneOtpCapability
@@ -109,8 +113,11 @@ fun LoginScreen(
   phoneOtpCapability: PhoneOtpCapability = PhoneOtpCapability(),
   isDarkTheme: Boolean = false,
   onToggleTheme: () -> Unit = {},
+  currentLanguage: AppLanguage = AppLanguage.SINHALA,
+  onToggleLanguage: () -> Unit = {},
   availableUpdateBanner: GitHubReleaseInfo? = null,
 ) {
+  val context = LocalContext.current
   var email by rememberSaveable { mutableStateOf("") }
   var password by rememberSaveable { mutableStateOf("") }
   var passwordVisible by rememberSaveable { mutableStateOf(false) }
@@ -136,7 +143,7 @@ fun LoginScreen(
           .padding(horizontal = 24.dp, vertical = 14.dp),
       horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-      // Top bar: optional update chip + light/dark toggle
+      // Top bar: optional update chip + language toggle + light/dark toggle
       Row(
         modifier = Modifier.fillMaxWidth().widthIn(max = 460.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -153,7 +160,7 @@ fun LoginScreen(
           ) {
             Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(StatusSuccess))
             Text(
-              text = "v${availableUpdateBanner.versionName} Update",
+              text = stringResource(R.string.update_banner_chip, availableUpdateBanner.versionName),
               style = MaterialTheme.typography.labelMedium,
               color = PoliceRoyalBlue,
               fontWeight = FontWeight.Bold,
@@ -163,20 +170,51 @@ fun LoginScreen(
           Spacer(modifier = Modifier.width(8.dp))
         }
 
-        Box(
-          modifier =
-            Modifier.size(48.dp)
-              .neoSurface(shape = RoundedCornerShape(15.dp), elevation = 8.dp)
-              .clickable { onToggleTheme() }
-              .testTag("theme_toggle_button"),
-          contentAlignment = Alignment.Center,
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-          Icon(
-            imageVector = if (isDarkTheme) Icons.Filled.LightMode else Icons.Filled.DarkMode,
-            contentDescription = stringResource(R.string.toggle_theme),
-            tint = neo.textPrimary,
-            modifier = Modifier.size(22.dp),
-          )
+          Row(
+            modifier =
+              Modifier.heightIn(min = 48.dp)
+                .neoSurface(shape = RoundedCornerShape(15.dp), elevation = 8.dp)
+                .clickable { onToggleLanguage() }
+                .padding(horizontal = 12.dp)
+                .testTag("language_toggle_button"),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+          ) {
+            Icon(
+              imageVector = Icons.Filled.Language,
+              contentDescription = stringResource(R.string.language_switch_description),
+              tint = PoliceRoyalBlue,
+              modifier = Modifier.size(18.dp),
+            )
+            Text(
+              text =
+                if (currentLanguage == AppLanguage.SINHALA) stringResource(R.string.language_short_en)
+                else stringResource(R.string.language_short_si),
+              style = MaterialTheme.typography.labelLarge,
+              color = neo.textPrimary,
+              fontWeight = FontWeight.Bold,
+            )
+          }
+
+          Box(
+            modifier =
+              Modifier.size(48.dp)
+                .neoSurface(shape = RoundedCornerShape(15.dp), elevation = 8.dp)
+                .clickable { onToggleTheme() }
+                .testTag("theme_toggle_button"),
+            contentAlignment = Alignment.Center,
+          ) {
+            Icon(
+              imageVector = if (isDarkTheme) Icons.Filled.LightMode else Icons.Filled.DarkMode,
+              contentDescription = stringResource(R.string.toggle_theme),
+              tint = neo.textPrimary,
+              modifier = Modifier.size(22.dp),
+            )
+          }
         }
       }
 
@@ -292,7 +330,7 @@ fun LoginScreen(
         ) {
           HorizontalDivider(modifier = Modifier.weight(1f), color = neo.hairline)
           Text(
-            text = "හෝ Email මඟින්",
+            text = stringResource(R.string.auth_or_email),
             style = MaterialTheme.typography.labelMedium,
             color = neo.textSecondary,
           )
@@ -349,7 +387,8 @@ fun LoginScreen(
                 imageVector =
                   if (passwordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
                 contentDescription =
-                  if (passwordVisible) "මුරපදය සඟවන්න" else "මුරපදය පෙන්වන්න",
+                  if (passwordVisible) stringResource(R.string.hide_password)
+                  else stringResource(R.string.show_password),
                 tint = neo.textSecondary,
                 modifier = Modifier.size(20.dp),
               )
@@ -397,7 +436,6 @@ fun LoginScreen(
           )
         }
 
-        // Primary Glowing Blue Gradient Capsule Login Button
         val buttonGradient = Brush.horizontalGradient(listOf(PoliceAzure, PoliceAzureEnd))
         Box(
           modifier =
@@ -489,7 +527,7 @@ fun LoginScreen(
         ) {
           HorizontalDivider(modifier = Modifier.weight(1f), color = neo.hairline)
           Text(
-            text = "KEGALLE POLICE",
+            text = stringResource(R.string.auth_brand_footer),
             style = MaterialTheme.typography.labelMedium,
             color = neo.textSecondary,
             letterSpacing = 1.6.sp,
@@ -548,7 +586,7 @@ fun LoginScreen(
               modifier = Modifier.size(16.dp),
             )
             Text(
-              text = "Phone OTP",
+              text = stringResource(R.string.phone_otp_chip),
               style = MaterialTheme.typography.labelMedium,
               color = neo.textSecondary,
               fontWeight = FontWeight.SemiBold,
@@ -575,10 +613,10 @@ fun LoginScreen(
       onDismissRequest = { showPhoneOtpDialog = false },
       containerColor = neo.neoCard,
       shape = RoundedCornerShape(22.dp),
-      title = { Text("Phone OTP Extension (Spark Plan)", color = neo.textPrimary) },
+      title = { Text(stringResource(R.string.phone_otp_dialog_title), color = neo.textPrimary) },
       text = {
         Text(
-          text = phoneOtpCapability.planNoticeSi,
+          text = phoneOtpCapability.localizedNotice(context),
           style = MaterialTheme.typography.bodyMedium,
           color = neo.textSecondary,
         )
@@ -588,7 +626,7 @@ fun LoginScreen(
           onClick = { showPhoneOtpDialog = false },
           modifier = Modifier.heightIn(min = 48.dp),
         ) {
-          Text("හරි")
+          Text(stringResource(R.string.action_ok))
         }
       },
     )
@@ -601,6 +639,7 @@ private fun ForgotPasswordDialog(
   onDismiss: () -> Unit,
   onSubmit: (String) -> Unit,
 ) {
+  val context = LocalContext.current
   val neo = LocalNeoColors.current
   var resetEmail by rememberSaveable(initialEmail) { mutableStateOf(initialEmail) }
   var localError by rememberSaveable { mutableStateOf<String?>(null) }
@@ -611,7 +650,7 @@ private fun ForgotPasswordDialog(
     shape = RoundedCornerShape(24.dp),
     title = {
       Text(
-        text = "මුරපදය නැවත සකසන්න (Forgot Password)",
+        text = stringResource(R.string.forgot_password_title),
         style = MaterialTheme.typography.titleLarge,
         color = neo.textPrimary,
       )
@@ -619,7 +658,7 @@ private fun ForgotPasswordDialog(
     text = {
       Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-          text = "ඔබගේ ලියාපදිංචි විද්‍යුත් තැපැල් ලිපිනය ඇතුළත් කරන්න. Password Reset සබැඳිය එම ලිපිනයට යවනු ලැබේ.",
+          text = stringResource(R.string.forgot_password_desc),
           style = MaterialTheme.typography.bodyMedium,
           color = neo.textSecondary,
         )
@@ -654,9 +693,9 @@ private fun ForgotPasswordDialog(
     confirmButton = {
       Button(
         onClick = {
-          val err = AuthValidation.validateEmail(resetEmail)
+          val err = AuthValidation.validateEmailError(resetEmail)
           if (err != null) {
-            localError = err
+            localError = LanguageManager.getString(context, err.resId)
           } else {
             onSubmit(resetEmail.trim())
           }
@@ -665,7 +704,7 @@ private fun ForgotPasswordDialog(
         shape = RoundedCornerShape(14.dp),
         modifier = Modifier.heightIn(min = 48.dp).testTag("forgot_password_submit_button"),
       ) {
-        Text("යවන්න (Send)")
+        Text(stringResource(R.string.action_send))
       }
     },
     dismissButton = {

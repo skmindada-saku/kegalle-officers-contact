@@ -18,7 +18,7 @@
     },
     "UserProfile": {
       "title": "UserProfile",
-      "description": "Authenticated user's own profile containing strictly displayName and mobileNumber. Privilege fields are forbidden.",
+      "description": "Private user profile containing displayName, mobileNumber, and optional opt-in directoryConsent. Privilege fields are forbidden.",
       "type": "object",
       "properties": {
         "displayName": {
@@ -28,9 +28,56 @@
         "mobileNumber": {
           "type": "string",
           "description": "User mobile number stored as text (may initially be empty for Google sign-in before completion)."
+        },
+        "directoryConsent": {
+          "type": "boolean",
+          "description": "Explicit opt-in consent (default false) to appear in the Registered Users directory."
         }
       },
       "required": ["displayName", "mobileNumber"]
+    },
+    "PublicDirectoryUser": {
+      "title": "PublicDirectoryUser",
+      "description": "Opted-in public directory entry with a random document ID containing strictly displayName, mobileNumber, createdAt, and updatedAt. Never stores uid, email, role, or passwords.",
+      "type": "object",
+      "properties": {
+        "displayName": {
+          "type": "string",
+          "description": "Consented user full display name."
+        },
+        "mobileNumber": {
+          "type": "string",
+          "description": "Consented user mobile phone number."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["displayName", "mobileNumber", "createdAt", "updatedAt"]
+    },
+    "UserDirectoryOwner": {
+      "title": "UserDirectoryOwner",
+      "description": "Private ownership mapping linking a Firebase Auth UID to their random publicUserDirectory document ID.",
+      "type": "object",
+      "properties": {
+        "publicDocId": {
+          "type": "string",
+          "description": "Randomly generated document ID in publicUserDirectory (must not equal uid)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["publicDocId", "updatedAt"]
     },
     "AdminUser": {
       "title": "AdminUser",
@@ -71,7 +118,19 @@
       "schema": {
         "$ref": "#/entities/UserProfile"
       },
-      "description": "User profile records keyed by Firebase Auth UID. Owning user may read/create/update strictly displayName and mobileNumber; admins may read count; deletes are forbidden."
+      "description": "Private user profile records keyed by Firebase Auth UID. Owning user may read/create/update strictly displayName, mobileNumber, and optional directoryConsent; admins may read count; deletes are forbidden."
+    },
+    "/publicUserDirectory/{publicDocId}": {
+      "schema": {
+        "$ref": "#/entities/PublicDirectoryUser"
+      },
+      "description": "Public consented Registered Users directory. Verified signed-in users may read; only the consented owner mapped in userDirectoryOwners/{uid} may create, update, or delete."
+    },
+    "/userDirectoryOwners/{uid}": {
+      "schema": {
+        "$ref": "#/entities/UserDirectoryOwner"
+      },
+      "description": "Private UID-to-publicDocId ownership mapping. Only the owning user (and admins for read) may read; only the owning user may create/update/delete alongside consented publicUserDirectory writes."
     },
     "/adminUsers/{uid}": {
       "schema": {

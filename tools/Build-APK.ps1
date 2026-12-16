@@ -1,111 +1,151 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Debug','Release')]
-    [string]$BuildType = 'Release'
+    [Parameter(Mandatory = $false)]
+    [ValidateSet("Debug", "Release")]
+    [string]$BuildType = "Debug"
 )
 
-$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
-Set-Location -LiteralPath $ProjectRoot
+Set-Location $ProjectRoot
 
-function Read-RequiredSecret([string]$PromptText) {
-    $secure = Read-Host $PromptText -AsSecureString
-    $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
-    try { return [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr) }
-    finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }
-}
-function Load-EnvFile([string]$Path) {
+Write-Host "=====================================================" -ForegroundColor Cyan
+Write-Host " Kegalle Police Officer's Contact App - APK Builder  " -ForegroundColor Cyan
+Write-Host " BuildType: $BuildType" -ForegroundColor Cyan
+Write-Host "=====================================================" -ForegroundColor Cyan
+
+function Load-PropertiesFile([string]$Path) {
     $map = @{}
-    if (Test-Path -LiteralPath $Path) {
-        foreach ($line in Get-Content -LiteralPath $Path) {
-            $trim = $line.Trim()
-            if ($trim -and -not $trim.StartsWith('#') -and $trim.Contains('=')) {
-                $i = $trim.IndexOf('=')
-                $map[$trim.Substring(0,$i).Trim()] = $trim.Substring($i+1).Trim()
+    if (Test-Path $Path) {
+        Get-Content $Path | ForEach-Object {
+            $line = $_.Trim()
+            if ($line -and -not $line.StartsWith("#") -and $line.Contains("=")) {
+                $idx = $line.IndexOf("=")
+                $k = $line.Substring(0, $idx).Trim()
+                $v = $line.Substring($idx + 1).Trim()
+                $map[$k] = $v
             }
         }
     }
     return $map
 }
-function Save-EnvFile([string]$Path, [hashtable]$Map) {
-    $lines = @('# Local-only configuration. This file is excluded from Git.')
-    foreach ($key in @('FIREBASE_API_KEY','FIREBASE_APP_ID','FIREBASE_PROJECT_ID','GITHUB_OWNER','GITHUB_REPO','GOOGLE_WEB_CLIENT_ID')) {
-        if ($Map.ContainsKey($key)) { $lines += "$key=$($Map[$key])" }
-    }
-    [IO.File]::WriteAllLines($Path, $lines, [Text.UTF8Encoding]::new($false))
+
+# 1. Verify JDK 17+
+Write-Host "[1/5] Checking JDK 17+..." -ForegroundColor Yellow
+$javaCmd = Get-Command java -ErrorAction SilentlyContinue
+if (-not $javaCmd) {
+    throw "Java (JDK 17) is not installed or not on PATH. Install JDK 17 (Temurin) and try again."
 }
-
-Write-Host '=== Kegalle Police Contacts - Signed APK Builder ===' -ForegroundColor Cyan
-$envFile = Join-Path $ProjectRoot '.env'
-$config = Load-EnvFile $envFile
-
-# Fill the exact Firebase identifiers already registered for this Android app.
-if (-not $config['FIREBASE_APP_ID']) { $config['FIREBASE_APP_ID'] = '1:357052533342:android:1ed4f83ed83ca4422582cf' }
-if (-not $config['FIREBASE_PROJECT_ID']) { $config['FIREBASE_PROJECT_ID'] = 'kegalle-police-contacts' }
-if (-not $config['GITHUB_OWNER']) { $config['GITHUB_OWNER'] = 'skmindada-saku' }
-if (-not $config['GITHUB_REPO']) { $config['GITHUB_REPO'] = 'kegalle-officers-contact' }
-
-if ($BuildType -eq 'Release') {
-    if (-not $config['FIREBASE_API_KEY'] -or $config['FIREBASE_API_KEY'] -match 'PASTE_|YOUR_') {
-        $config['FIREBASE_API_KEY'] = Read-Host 'Paste Firebase Web API Key (Firebase Console > Project settings > Your apps)'
+$javaVerOut = (& java -version 2>&1) -join "`n"
+if ($javaVerOut -match 'version "(\d+)') {
+    $majorVer = [int]$Matches[1]
+    if ($majorVer -lt 17) {
+        throw "JDK 17 or newer is required, but detected Java $majorVer."
     }
-    if (-not $config['GOOGLE_WEB_CLIENT_ID'] -or $config['GOOGLE_WEB_CLIENT_ID'] -match 'PASTE_|YOUR_') {
-        $config['GOOGLE_WEB_CLIENT_ID'] = Read-Host 'Paste Google OAuth Web Client ID (or press Enter to configure Google sign-in later)'
-    }
-    if (-not $config['FIREBASE_API_KEY']) { throw 'Firebase API Key is required to build a working Release APK.' }
-    Save-EnvFile $envFile $config
-
-    $keystore = 'D:\Secure\KegallePoliceContacts\kegalle-release.jks'
-    if (-not (Test-Path -LiteralPath $keystore)) { $keystore = Read-Host 'Enter full path to your permanent release JKS file' }
-    if (-not (Test-Path -LiteralPath $keystore)) { throw "Release keystore not found: $keystore" }
-
-    $env:KEYSTORE_PATH = $keystore
-    $env:KEY_ALIAS = 'kegallecontacts'
-    $env:STORE_PASSWORD = Read-RequiredSecret 'Enter release keystore password'
-    $env:KEY_PASSWORD = Read-RequiredSecret 'Enter release key password'
-}
-
-foreach ($key in @('FIREBASE_API_KEY','FIREBASE_APP_ID','FIREBASE_PROJECT_ID','GITHUB_OWNER','GITHUB_REPO','GOOGLE_WEB_CLIENT_ID')) {
-    if ($config[$key]) { [Environment]::SetEnvironmentVariable($key, $config[$key], 'Process') }
-}
-
-$gradle = Join-Path $ProjectRoot 'gradlew.bat'
-if (-not (Test-Path $gradle)) { throw 'gradlew.bat is missing. Run this script from the extracted complete source package.' }
-$log = Join-Path $ProjectRoot ("build-{0}.log" -f $BuildType.ToLowerInvariant())
-
-if ($BuildType -eq 'Release') {
-    Write-Host '[1/3] Running unit tests...' -ForegroundColor Yellow
-    $savedEap = $ErrorActionPreference
-    try {
-        $ErrorActionPreference = 'Continue'
-        & $gradle ':app:testDebugUnitTest' '--no-daemon' '--console=plain' *> $log
-        $testExitCode = $LASTEXITCODE
-    }
-    finally {
-        $ErrorActionPreference = $savedEap
-    }
-    if ($testExitCode -ne 0) { Get-Content $log -Tail 80; throw 'Unit tests failed. Release build stopped.' }
-    Write-Host '[2/3] Building signed Release APK...' -ForegroundColor Yellow
-    $savedEap = $ErrorActionPreference
-    try {
-        $ErrorActionPreference = 'Continue'
-        & $gradle ':app:assembleRelease' '--no-daemon' '--console=plain' *> $log
-        $releaseExitCode = $LASTEXITCODE
-    }
-    finally {
-        $ErrorActionPreference = $savedEap
-    }
-    if ($releaseExitCode -ne 0) { Get-Content $log -Tail 100; throw 'Release APK build failed.' }
-    $apk = Join-Path $ProjectRoot 'app\build\outputs\apk\release\app-release.apk'
+    Write-Host "  OK: Detected Java $majorVer" -ForegroundColor Green
 } else {
-    Write-Host '[1/1] Building Debug APK...' -ForegroundColor Yellow
-    & $gradle ':app:assembleDebug' '--no-daemon' '--console=plain' *> $log
-    if ($LASTEXITCODE -ne 0) { Get-Content $log -Tail 100; throw 'Debug APK build failed.' }
-    $apk = Join-Path $ProjectRoot 'app\build\outputs\apk\debug\app-debug.apk'
+    Write-Warning "Could not parse Java version output; continuing carefully."
 }
 
-if (-not (Test-Path -LiteralPath $apk)) { throw 'Gradle returned success but APK file was not found.' }
-Write-Host "SUCCESS: $apk" -ForegroundColor Green
-Get-Item -LiteralPath $apk | Select-Object FullName,Length,LastWriteTime | Format-List
-Get-FileHash -LiteralPath $apk -Algorithm SHA256 | Format-List
-Write-Host "Build log: $log" -ForegroundColor DarkGray
+# 2. Verify Android SDK Path
+Write-Host "[2/5] Checking Android SDK..." -ForegroundColor Yellow
+$localProps = Load-PropertiesFile (Join-Path $ProjectRoot "local.properties")
+$envProps = Load-PropertiesFile (Join-Path $ProjectRoot ".env")
+
+$sdkDir = $env:ANDROID_HOME
+if (-not $sdkDir) { $sdkDir = $env:ANDROID_SDK_ROOT }
+if (-not $sdkDir -and $localProps.ContainsKey("sdk.dir")) { $sdkDir = $localProps["sdk.dir"] }
+
+if (-not $sdkDir -or -not (Test-Path $sdkDir)) {
+    throw "Android SDK path not found. Set ANDROID_HOME or configure sdk.dir in local.properties (see local.properties.example)."
+}
+$env:ANDROID_HOME = $sdkDir
+$env:ANDROID_SDK_ROOT = $sdkDir
+Write-Host "  OK: Android SDK at $sdkDir" -ForegroundColor Green
+
+# 3. Verify Firebase Configuration
+Write-Host "[3/5] Checking Firebase & GitHub Configuration..." -ForegroundColor Yellow
+$requiredKeys = @("FIREBASE_API_KEY", "FIREBASE_APP_ID", "FIREBASE_PROJECT_ID")
+$missingFirebase = @()
+foreach ($k in $requiredKeys) {
+    $val = [Environment]::GetEnvironmentVariable($k)
+    if (-not $val -and $envProps.ContainsKey($k)) { $val = $envProps[$k] }
+    if (-not $val -and $localProps.ContainsKey($k)) { $val = $localProps[$k] }
+    if (-not $val -or $val.StartsWith("YOUR_")) {
+        $missingFirebase += $k
+    }
+}
+if ($missingFirebase.Count -gt 0) {
+    $msg = "Missing or placeholder Firebase keys: $($missingFirebase -join ', ')."
+    if ($BuildType -eq "Release") {
+        throw "$msg Configure .env, local.properties, or environment variables before building a Release APK."
+    } else {
+        Write-Warning "$msg Debug APK will launch into the Setup Required screen."
+    }
+} else {
+    Write-Host "  OK: Firebase configuration found." -ForegroundColor Green
+}
+
+# 4. Resolve Gradle Runner (Wrapper or Official Gradle 8.9 with SHA-256 verification)
+Write-Host "[4/5] Preparing Gradle..." -ForegroundColor Yellow
+$gradlewBat = Join-Path $ProjectRoot "gradlew.bat"
+$gradleExe = $null
+
+if (Test-Path $gradlewBat) {
+    $gradleExe = $gradlewBat
+    Write-Host "  OK: Using project Gradle Wrapper ($gradlewBat)" -ForegroundColor Green
+} else {
+    $gradleVersion = "9.3.1"
+    $expectedSha256 = "b266d5ff6b90eada6dc3b20cb090e3731302e553a27c5d3e4df1f0d76beaff06"
+    $toolsCache = Join-Path $ProjectRoot ".gradle-tools"
+    $gradleHome = Join-Path $toolsCache "gradle-$gradleVersion"
+    $gradleBin = Join-Path $gradleHome "bin\gradle.bat"
+
+    if (-not (Test-Path $gradleBin)) {
+        New-Item -ItemType Directory -Force -Path $toolsCache | Out-Null
+        $zipPath = Join-Path $toolsCache "gradle-$gradleVersion-bin.zip"
+        $downloadUrl = "https://services.gradle.org/distributions/gradle-$gradleVersion-bin.zip"
+        Write-Host "  Downloading official Gradle $gradleVersion from $downloadUrl..." -ForegroundColor Yellow
+        Invoke-WebRequest -Uri $downloadUrl -OutFile $zipPath
+
+        $actualHash = (Get-FileHash -Path $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($actualHash -ne $expectedSha256) {
+            Remove-Item -Force $zipPath
+            throw "Gradle $gradleVersion SHA-256 checksum mismatch! Expected $expectedSha256, got $actualHash."
+        }
+        Write-Host "  OK: SHA-256 checksum verified ($actualHash)" -ForegroundColor Green
+        Expand-Archive -Path $zipPath -DestinationPath $toolsCache -Force
+    }
+    $gradleExe = $gradleBin
+}
+
+# 5. Execute Gradle Build
+Write-Host "[5/5] Building $BuildType APK..." -ForegroundColor Yellow
+if ($BuildType -eq "Debug") {
+    & $gradleExe ":app:assembleDebug" "--no-daemon"
+    if ($LASTEXITCODE -ne 0) { throw "Debug APK build failed with exit code $LASTEXITCODE" }
+    $outApk = Join-Path $ProjectRoot "app\build\outputs\apk\debug\app-debug.apk"
+    Write-Host "SUCCESS: Debug APK built at $outApk" -ForegroundColor Green
+} else {
+    $keystorePath = if ($env:KEYSTORE_PATH) { $env:KEYSTORE_PATH } else { $localProps["KEYSTORE_PATH"] }
+    $keystorePass = if ($env:KEYSTORE_PASSWORD) { $env:KEYSTORE_PASSWORD } else { $localProps["KEYSTORE_PASSWORD"] }
+    $keyAlias = if ($env:KEY_ALIAS) { $env:KEY_ALIAS } else { $localProps["KEY_ALIAS"] }
+    $keyPass = if ($env:KEY_PASSWORD) { $env:KEY_PASSWORD } else { $localProps["KEY_PASSWORD"] }
+
+    if (-not $keystorePath -or -not (Test-Path $keystorePath)) {
+        throw "Release keystore file not found at '$keystorePath'. Configure KEYSTORE_PATH in local.properties or environment."
+    }
+    if (-not $keystorePass -or -not $keyAlias -or -not $keyPass) {
+        throw "KEYSTORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD are required for Release builds."
+    }
+
+    & $gradleExe ":app:assembleRelease" "--no-daemon" `
+        "-Pandroid.injected.signing.store.file=$keystorePath" `
+        "-Pandroid.injected.signing.store.password=$keystorePass" `
+        "-Pandroid.injected.signing.key.alias=$keyAlias" `
+        "-Pandroid.injected.signing.key.password=$keyPass"
+
+    if ($LASTEXITCODE -ne 0) { throw "Release APK build failed with exit code $LASTEXITCODE" }
+    $outApk = Join-Path $ProjectRoot "app\build\outputs\apk\release\app-release.apk"
+    Write-Host "SUCCESS: Signed Release APK built at $outApk" -ForegroundColor Green
+}

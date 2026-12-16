@@ -16,7 +16,7 @@
 | `FIREBASE_PROJECT_ID` | `kegalle-police-contacts` |
 | `SIGNING_KEY_BASE64` | Base64-encoded Release Keystore (`.jks`) |
 | `KEYSTORE_PASSWORD` | Keystore මුරපදය |
-| `KEY_ALIAS` | `kegallecontacts` |
+| `KEY_ALIAS` | `upload` |
 | `KEY_PASSWORD` | Key මුරපදය |
 
 ### Variables (Actions -> Variables tab)

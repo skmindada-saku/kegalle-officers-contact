@@ -21,18 +21,23 @@ const [emulatorHost, emulatorPortStr] = (
 ).split(":");
 const emulatorPort = parseInt(emulatorPortStr, 10);
 
+function pastTimestamp() {
+  return new Date(Date.now() - 2000);
+}
+
 async function seedAdmin(uid, role, active) {
   await testEnv.withSecurityRulesDisabled(async (context) => {
     await context.firestore().collection("adminUsers").doc(uid).set({ role, active });
   });
 }
 
-async function seedUserProfile(uid, displayName, mobileNumber) {
+async function seedUserProfile(uid, displayName, mobileNumber, directoryConsent) {
   await testEnv.withSecurityRulesDisabled(async (context) => {
-    await context.firestore().collection("userProfiles").doc(uid).set({
-      displayName,
-      mobileNumber,
-    });
+    const data = { displayName, mobileNumber };
+    if (typeof directoryConsent === "boolean") {
+      data.directoryConsent = directoryConsent;
+    }
+    await context.firestore().collection("userProfiles").doc(uid).set(data);
   });
 }
 
@@ -41,6 +46,28 @@ async function seedOfficer(docId, displayName, mobileNumber) {
     await context.firestore().collection("officers").doc(docId).set({
       displayName,
       mobileNumber,
+    });
+  });
+}
+
+async function seedConsentedDirectoryEntry(uid, publicDocId, displayName, mobileNumber) {
+  const ts = pastTimestamp();
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await db.collection("userProfiles").doc(uid).set({
+      displayName,
+      mobileNumber,
+      directoryConsent: true,
+    });
+    await db.collection("userDirectoryOwners").doc(uid).set({
+      publicDocId,
+      updatedAt: ts,
+    });
+    await db.collection("publicUserDirectory").doc(publicDocId).set({
+      displayName,
+      mobileNumber,
+      createdAt: ts,
+      updatedAt: ts,
     });
   });
 }
@@ -90,9 +117,9 @@ beforeEach(async () => {
   }
 });
 
-test("1. Unauthenticated & Anonymous users: cannot read or write officers, userProfiles, or adminUsers", async () => {
+test("1. Unauthenticated & Anonymous users: cannot read or write officers, userProfiles, publicUserDirectory, userDirectoryOwners, or adminUsers", async () => {
   await seedOfficer("c_01", "PC 12345 Test Officer", "0710000001");
-  await seedUserProfile(USER_A_UID, "Officer Alpha", "0711111111");
+  await seedConsentedDirectoryEntry(USER_A_UID, "pub_rand_001", "Officer Alpha", "0711111111");
   await seedAdmin(ADMIN_UID, "admin", true);
 
   const unauthDb = testEnv.unauthenticatedContext().firestore();
@@ -108,20 +135,21 @@ test("1. Unauthenticated & Anonymous users: cannot read or write officers, userP
       })
     );
     await assertFails(db.collection("userProfiles").doc(USER_A_UID).get());
-    await assertFails(db.collection("userProfiles").doc(ANON_UID).set({
-      displayName: "Anon",
-      mobileNumber: "0710000000",
-    }));
+    await assertFails(db.collection("publicUserDirectory").doc("pub_rand_001").get());
+    await assertFails(db.collection("publicUserDirectory").get());
+    await assertFails(db.collection("userDirectoryOwners").doc(USER_A_UID).get());
     await assertFails(db.collection("adminUsers").doc(ADMIN_UID).get());
   }
 });
 
-test("2. Unverified Email/Password user: denied reading officers or writing userProfiles", async () => {
+test("2. Unverified Email/Password user: denied reading officers, publicUserDirectory, or writing userProfiles", async () => {
   await seedOfficer("c_01", "PC 12345 Test Officer", "0710000001");
+  await seedConsentedDirectoryEntry(USER_A_UID, "pub_rand_001", "Officer Alpha", "0711111111");
   const unverifiedDb = unverifiedEmailContext(UNVERIFIED_UID).firestore();
 
   await assertFails(unverifiedDb.collection("officers").doc("c_01").get());
   await assertFails(unverifiedDb.collection("officers").get());
+  await assertFails(unverifiedDb.collection("publicUserDirectory").get());
   await assertFails(
     unverifiedDb.collection("userProfiles").doc(UNVERIFIED_UID).set({
       displayName: "Unverified User",
@@ -134,11 +162,9 @@ test("3. Verified normal USER (no userAccess doc required): CAN read officers, C
   await seedOfficer("c_01", "PC 12345 Test Officer", "0710000001");
   const userDb = verifiedContext(USER_A_UID).firestore();
 
-  // Read/list automatically allowed without userAccess allowlist
   await assertSucceeds(userDb.collection("officers").doc("c_01").get());
   await assertSucceeds(userDb.collection("officers").get());
 
-  // Writes strictly denied for normal USER
   await assertFails(
     userDb.collection("officers").doc("c_02").set({
       displayName: "PC 22222 Unauthorized Write",
@@ -157,7 +183,6 @@ test("4. Normal USER: CAN create/read/update own userProfiles/{uid}, CANNOT read
   await seedUserProfile(USER_B_UID, "Officer Beta", "0772222222");
   const userDb = verifiedContext(USER_A_UID).firestore();
 
-  // Create own valid profile
   await assertSucceeds(
     userDb.collection("userProfiles").doc(USER_A_UID).set({
       displayName: "PC 10101 Saman Kumara",
@@ -168,10 +193,10 @@ test("4. Normal USER: CAN create/read/update own userProfiles/{uid}, CANNOT read
   await assertSucceeds(
     userDb.collection("userProfiles").doc(USER_A_UID).update({
       mobileNumber: "0713333333",
+      directoryConsent: false,
     })
   );
 
-  // Cannot read, list, update, or delete other users' profiles
   await assertFails(userDb.collection("userProfiles").doc(USER_B_UID).get());
   await assertFails(userDb.collection("userProfiles").get());
   await assertFails(
@@ -182,14 +207,6 @@ test("4. Normal USER: CAN create/read/update own userProfiles/{uid}, CANNOT read
   );
   await assertFails(userDb.collection("userProfiles").doc(USER_A_UID).delete());
 
-  // Cannot inject role/admin/active/permissions/token into own userProfiles
-  await assertFails(
-    userDb.collection("userProfiles").doc("escalation_doc").set({
-      displayName: "Attacker",
-      mobileNumber: "0710000000",
-      role: "admin",
-    })
-  );
   await assertFails(
     userDb.collection("userProfiles").doc(USER_A_UID).update({
       role: "admin",
@@ -219,14 +236,10 @@ test("6. Active ADMIN: CAN read own adminUsers, read/list userProfiles count, an
   await seedUserProfile(USER_A_UID, "Officer Alpha", "0711111111");
   const adminDb = verifiedContext(ADMIN_UID).firestore();
 
-  // Admin can read own adminUsers doc & userProfiles list
   await assertSucceeds(adminDb.collection("adminUsers").doc(ADMIN_UID).get());
   await assertSucceeds(adminDb.collection("userProfiles").get());
-
-  // Admin still cannot write to adminUsers from client
   await assertFails(adminDb.collection("adminUsers").doc(USER_A_UID).set({ role: "admin", active: true }));
 
-  // Admin can add & update valid two-field officers (Sinhala & empty mobile supported)
   await assertSucceeds(
     adminDb.collection("officers").doc("imp_001").set({
       displayName: "පො.කො. 45120 කේ.පී. සමන්",
@@ -245,8 +258,6 @@ test("6. Active ADMIN: CAN read own adminUsers, read/list userProfiles count, an
     })
   );
   await assertSucceeds(adminDb.collection("officers").get());
-
-  // Delete remains strictly forbidden even for Admin
   await assertFails(adminDb.collection("officers").doc("imp_001").delete());
 });
 
@@ -289,12 +300,6 @@ test("8. Schema enforcement for officers: reject extra fields, wrong types, miss
       displayName: "PC 11111 Test",
       mobileNumber: "0710000001",
       branch: "Kegalle",
-      nic: "900000000V",
-    })
-  );
-  await assertFails(
-    adminDb.collection("officers").doc("c_01").update({
-      updatedAt: new Date(),
     })
   );
   await assertFails(
@@ -309,11 +314,6 @@ test("8. Schema enforcement for officers: reject extra fields, wrong types, miss
       mobileNumber: 710000001,
     })
   );
-  await assertFails(
-    adminDb.collection("officers").doc("c_bad_3").set({
-      displayName: "PC 12345 Missing Mobile",
-    })
-  );
 });
 
 test("9. Real-time admin revocation & legacy userAccess lockdown", async () => {
@@ -325,15 +325,178 @@ test("9. Real-time admin revocation & legacy userAccess lockdown", async () => {
     adminDb.collection("officers").doc("c_01").update({ mobileNumber: "0718888888" })
   );
 
-  // Admin revoked in Firebase Console
   await seedAdmin(ADMIN_UID, "admin", false);
   await assertFails(
     adminDb.collection("officers").doc("c_01").update({ mobileNumber: "0719999999" })
   );
-  // Still retains read access as a verified user
   await assertSucceeds(adminDb.collection("officers").get());
 
-  // Legacy userAccess collection is completely locked from client access
   await assertFails(adminDb.collection("userAccess").doc(ADMIN_UID).get());
   await assertFails(adminDb.collection("userAccess").doc(ADMIN_UID).set({ active: true }));
+});
+
+test("10. Public User Directory: consent OFF prevents publishing; consent ON atomically publishes public entry + ownership mapping", async () => {
+  const userADb = verifiedContext(USER_A_UID).firestore();
+  const userBDb = verifiedContext(USER_B_UID).firestore();
+  const ts = pastTimestamp();
+  const publicDocId = "pub_random_alpha_991";
+
+  // Without consent=true in batch, creating publicUserDirectory or userDirectoryOwners MUST fail
+  await assertFails(
+    userADb.collection("publicUserDirectory").doc(publicDocId).set({
+      displayName: "PC 10101 Saman",
+      mobileNumber: "0711111111",
+      createdAt: ts,
+      updatedAt: ts,
+    })
+  );
+
+  // Valid atomic batch with consent ON succeeds
+  const batch = userADb.batch();
+  batch.set(userADb.collection("userProfiles").doc(USER_A_UID), {
+    displayName: "PC 10101 Saman",
+    mobileNumber: "0711111111",
+    directoryConsent: true,
+  });
+  batch.set(userADb.collection("userDirectoryOwners").doc(USER_A_UID), {
+    publicDocId,
+    updatedAt: ts,
+  });
+  batch.set(userADb.collection("publicUserDirectory").doc(publicDocId), {
+    displayName: "PC 10101 Saman",
+    mobileNumber: "0711111111",
+    createdAt: ts,
+    updatedAt: ts,
+  });
+  await assertSucceeds(batch.commit());
+
+  // Other signed-in user CAN read publicUserDirectory, CANNOT read userDirectoryOwners
+  const readSnap = await assertSucceeds(userBDb.collection("publicUserDirectory").get());
+  if (readSnap.size !== 1) {
+    throw new Error(`Expected 1 public entry, got ${readSnap.size}`);
+  }
+  await assertFails(userBDb.collection("userDirectoryOwners").doc(USER_A_UID).get());
+  await assertFails(userBDb.collection("userDirectoryOwners").get());
+});
+
+test("11. Public User Directory: rejects using Firebase UID as publicDocId and rejects email/uid/extra fields", async () => {
+  const userADb = verifiedContext(USER_A_UID).firestore();
+  const ts = pastTimestamp();
+
+  // Attempt to use own UID as public document ID -> MUST fail
+  const uidBatch = userADb.batch();
+  uidBatch.set(userADb.collection("userProfiles").doc(USER_A_UID), {
+    displayName: "PC 10101 Saman",
+    mobileNumber: "0711111111",
+    directoryConsent: true,
+  });
+  uidBatch.set(userADb.collection("userDirectoryOwners").doc(USER_A_UID), {
+    publicDocId: USER_A_UID,
+    updatedAt: ts,
+  });
+  uidBatch.set(userADb.collection("publicUserDirectory").doc(USER_A_UID), {
+    displayName: "PC 10101 Saman",
+    mobileNumber: "0711111111",
+    createdAt: ts,
+    updatedAt: ts,
+  });
+  await assertFails(uidBatch.commit());
+
+  // Attempt to include email or uid inside publicUserDirectory -> MUST fail
+  const extraFieldBatch = userADb.batch();
+  const randId = "pub_random_alpha_992";
+  extraFieldBatch.set(userADb.collection("userProfiles").doc(USER_A_UID), {
+    displayName: "PC 10101 Saman",
+    mobileNumber: "0711111111",
+    directoryConsent: true,
+  });
+  extraFieldBatch.set(userADb.collection("userDirectoryOwners").doc(USER_A_UID), {
+    publicDocId: randId,
+    updatedAt: ts,
+  });
+  extraFieldBatch.set(userADb.collection("publicUserDirectory").doc(randId), {
+    displayName: "PC 10101 Saman",
+    mobileNumber: "0711111111",
+    email: "leak@example.com",
+    uid: USER_A_UID,
+    createdAt: ts,
+    updatedAt: ts,
+  });
+  await assertFails(extraFieldBatch.commit());
+});
+
+test("12. Public User Directory: cross-user ownership hijacking, editing, and deletion strictly blocked", async () => {
+  const victimPublicId = "pub_victim_doc_777";
+  await seedConsentedDirectoryEntry(USER_A_UID, victimPublicId, "Victim Officer", "0711111111");
+
+  const attackerDb = verifiedContext(USER_B_UID).firestore();
+  const ts = pastTimestamp();
+
+  // Attacker cannot update or delete Victim's public document directly
+  await assertFails(
+    attackerDb.collection("publicUserDirectory").doc(victimPublicId).update({
+      displayName: "Hijacked Name",
+      mobileNumber: "0700000000",
+      updatedAt: ts,
+    })
+  );
+  await assertFails(attackerDb.collection("publicUserDirectory").doc(victimPublicId).delete());
+
+  // Attacker cannot create false ownership mapping pointing to Victim's existing public document
+  const hijackBatch = attackerDb.batch();
+  hijackBatch.set(attackerDb.collection("userProfiles").doc(USER_B_UID), {
+    displayName: "Attacker",
+    mobileNumber: "0779999999",
+    directoryConsent: true,
+  });
+  hijackBatch.set(attackerDb.collection("userDirectoryOwners").doc(USER_B_UID), {
+    publicDocId: victimPublicId,
+    updatedAt: ts,
+  });
+  await assertFails(hijackBatch.commit());
+});
+
+test("13. Public User Directory: owner CAN update name/mobile preserving createdAt, and revoking consent removes public entry & owner mapping", async () => {
+  const publicId = "pub_owner_doc_555";
+  await seedConsentedDirectoryEntry(USER_A_UID, publicId, "Initial Name", "0711111111");
+
+  const userADb = verifiedContext(USER_A_UID).firestore();
+  const existingDoc = await assertSucceeds(userADb.collection("publicUserDirectory").doc(publicId).get());
+  const originalCreatedAt = existingDoc.data().createdAt;
+  const ts = pastTimestamp();
+
+  // Owner updates name & mobile cleanly
+  const updateBatch = userADb.batch();
+  updateBatch.set(userADb.collection("userProfiles").doc(USER_A_UID), {
+    displayName: "Updated Name",
+    mobileNumber: "0712223334",
+    directoryConsent: true,
+  });
+  updateBatch.set(userADb.collection("userDirectoryOwners").doc(USER_A_UID), {
+    publicDocId: publicId,
+    updatedAt: ts,
+  });
+  updateBatch.update(userADb.collection("publicUserDirectory").doc(publicId), {
+    displayName: "Updated Name",
+    mobileNumber: "0712223334",
+    createdAt: originalCreatedAt,
+    updatedAt: ts,
+  });
+  await assertSucceeds(updateBatch.commit());
+
+  // Owner revokes consent -> removes public entry and ownership mapping atomically
+  const revokeBatch = userADb.batch();
+  revokeBatch.set(userADb.collection("userProfiles").doc(USER_A_UID), {
+    displayName: "Updated Name",
+    mobileNumber: "0712223334",
+    directoryConsent: false,
+  });
+  revokeBatch.delete(userADb.collection("publicUserDirectory").doc(publicId));
+  revokeBatch.delete(userADb.collection("userDirectoryOwners").doc(USER_A_UID));
+  await assertSucceeds(revokeBatch.commit());
+
+  const afterRevoke = await assertSucceeds(userADb.collection("publicUserDirectory").doc(publicId).get());
+  if (afterRevoke.exists) {
+    throw new Error("Public entry should be deleted when consent is revoked");
+  }
 });

@@ -4,6 +4,9 @@ import android.content.Context
 import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.R
+import com.example.config.AppLanguage
+import com.example.config.LanguageManager
 import com.example.data.ApkDownloadAndVerifyResult
 import com.example.data.AuthRepository
 import com.example.data.DefaultPhoneAuthGateway
@@ -20,6 +23,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -38,15 +42,43 @@ data class FeedbackBanner(
   val isError: Boolean,
 )
 
+object UpdatePromptPolicy {
+  const val RESUME_CHECK_COOLDOWN_MS = 60_000L
+
+  fun shouldRunThrottledCheck(
+    lastCheckElapsedMs: Long,
+    nowMs: Long,
+    cooldownMs: Long = RESUME_CHECK_COOLDOWN_MS,
+  ): Boolean {
+    return lastCheckElapsedMs <= 0L || (nowMs - lastCheckElapsedMs) >= cooldownMs
+  }
+
+  fun shouldAutoShowPrompt(
+    promptedTags: Set<String>,
+    tagName: String,
+    isDialogCurrentlyVisible: Boolean,
+  ): Boolean {
+    if (isDialogCurrentlyVisible) return false
+    if (tagName.isBlank()) return false
+    return !promptedTags.contains(tagName)
+  }
+}
+
 class MainViewModel(
+  appContext: Context,
   private val authRepository: AuthRepository,
   private val networkMonitor: NetworkMonitor,
   private val updateRepository: GitHubUpdateRepository,
 ) : ViewModel() {
 
+  private val appCtx = appContext.applicationContext
+
   val authState: StateFlow<AuthState> = authRepository.authState
   val isOnline: StateFlow<Boolean> = networkMonitor.isOnline
   val phoneOtpCapability: PhoneOtpCapability = DefaultPhoneAuthGateway().capability()
+
+  private val _appLanguage = MutableStateFlow(LanguageManager.getSavedLanguage(appCtx))
+  val appLanguage: StateFlow<AppLanguage> = _appLanguage.asStateFlow()
 
   private val _isAuthBusy = MutableStateFlow(false)
   val isAuthBusy: StateFlow<Boolean> = _isAuthBusy.asStateFlow()
@@ -66,8 +98,41 @@ class MainViewModel(
   private val _availableUpdateBanner = MutableStateFlow<GitHubReleaseInfo?>(null)
   val availableUpdateBanner: StateFlow<GitHubReleaseInfo?> = _availableUpdateBanner.asStateFlow()
 
+  private val promptedTagsInSession = mutableSetOf<String>()
+  private var lastUpdateCheckTimeMs: Long = 0L
+  private var wasOnline: Boolean = networkMonitor.isCurrentlyOnline()
+
   init {
-    checkForUpdatesSilently()
+    checkForUpdatesSilently(allowAutoPrompt = true, force = true)
+    observeConnectivityRestoration()
+  }
+
+  private fun str(resId: Int, vararg args: Any): String =
+    LanguageManager.getString(appCtx, resId, *args)
+
+  fun setAppLanguage(language: AppLanguage) {
+    if (_appLanguage.value == language) return
+    LanguageManager.saveLanguage(appCtx, language)
+    _appLanguage.value = language
+  }
+
+  private fun observeConnectivityRestoration() {
+    viewModelScope.launch {
+      networkMonitor.isOnline.drop(1).collect { onlineNow ->
+        val restored = !wasOnline && onlineNow
+        wasOnline = onlineNow
+        if (restored) {
+          checkForUpdatesSilently(allowAutoPrompt = true, force = true)
+        }
+      }
+    }
+  }
+
+  fun onAppResumed() {
+    viewModelScope.launch {
+      authRepository.checkEmailVerifiedSilentlyOnResume()
+    }
+    checkForUpdatesSilently(allowAutoPrompt = true, force = false)
   }
 
   fun signInWithEmail(email: String, password: String) {
@@ -79,7 +144,7 @@ class MainViewModel(
       _isAuthBusy.value = false
       result.onFailure { err ->
         _authFeedback.value =
-          FeedbackBanner(err.message ?: "පිවිසීම අසාර්ථක විය.", isError = true)
+          FeedbackBanner(err.message ?: str(R.string.error_login_failed), isError = true)
       }
     }
   }
@@ -106,7 +171,7 @@ class MainViewModel(
       _isAuthBusy.value = false
       result.onFailure { err ->
         _authFeedback.value =
-          FeedbackBanner(err.message ?: "ගිණුම නිර්මාණය කිරීම අසාර්ථක විය.", isError = true)
+          FeedbackBanner(err.message ?: str(R.string.error_register_failed), isError = true)
       }
     }
   }
@@ -117,12 +182,17 @@ class MainViewModel(
       _isAuthBusy.value = true
       _authFeedback.value = null
       try {
+        // Clear stale Credential Manager state on explicit sign-in switch for clean account picker
+        GoogleSignInHelper.clearCredentialStateSafely(context)
         when (val credResult = GoogleSignInHelper.requestInteractiveGoogleIdToken(context)) {
           is GoogleCredentialFetchResult.Token -> {
             val authResult = authRepository.signInWithGoogleIdToken(credResult.idToken)
             authResult.onFailure { err ->
               _authFeedback.value =
-                FeedbackBanner(err.message ?: "Google පිවිසුම අසාර්ථක විය.", isError = true)
+                FeedbackBanner(
+                  err.message ?: str(R.string.error_google_signin_failed),
+                  isError = true,
+                )
             }
           }
           is GoogleCredentialFetchResult.Cancelled -> Unit
@@ -143,19 +213,17 @@ class MainViewModel(
     viewModelScope.launch {
       _isAuthBusy.value = true
       _authFeedback.value = null
-      val result = authRepository.sendPasswordReset(email)
+      val cleanEmail = email.trim()
+      val result = authRepository.sendPasswordReset(cleanEmail)
       _isAuthBusy.value = false
       result
         .onSuccess {
           _authFeedback.value =
-            FeedbackBanner(
-              "මුරපදය නැවත සැකසීමේ (Password Reset) සබැඳිය ${email.trim()} වෙත යවා ඇත.",
-              isError = false,
-            )
+            FeedbackBanner(str(R.string.forgot_password_sent, cleanEmail), isError = false)
         }
         .onFailure { err ->
           _authFeedback.value =
-            FeedbackBanner(err.message ?: "Password Reset Email යැවීම අසාර්ථක විය.", isError = true)
+            FeedbackBanner(err.message ?: str(R.string.forgot_password_failed), isError = true)
         }
     }
   }
@@ -168,7 +236,7 @@ class MainViewModel(
       _isAuthBusy.value = false
       result.onFailure { err ->
         _authFeedback.value =
-          FeedbackBanner(err.message ?: "සත්‍යාපන තත්ත්වය පරීක්ෂා කිරීම අසාර්ථක විය.", isError = true)
+          FeedbackBanner(err.message ?: str(R.string.verify_check_failed), isError = true)
       }
     }
   }
@@ -181,27 +249,37 @@ class MainViewModel(
       _isAuthBusy.value = false
       result.onFailure { err ->
         _authFeedback.value =
-          FeedbackBanner(err.message ?: "සත්‍යාපන Email නැවත යැවීම අසාර්ථක විය.", isError = true)
+          FeedbackBanner(err.message ?: str(R.string.verify_resend_failed), isError = true)
       }
     }
   }
 
-  fun updateOwnProfile(displayName: String, mobileNumber: String, onSuccess: () -> Unit = {}) {
+  fun updateOwnProfile(
+    displayName: String,
+    mobileNumber: String,
+    directoryConsent: Boolean,
+    onSuccess: () -> Unit = {},
+  ) {
     if (_isProfileSaving.value) return
     viewModelScope.launch {
       _isProfileSaving.value = true
       _profileFeedback.value = null
-      val result = authRepository.updateOwnProfile(displayName, mobileNumber)
+      val result =
+        authRepository.updateOwnProfile(
+          displayName = displayName,
+          mobileNumber = mobileNumber,
+          directoryConsent = directoryConsent,
+        )
       _isProfileSaving.value = false
       result
         .onSuccess {
           _profileFeedback.value =
-            FeedbackBanner("ඔබගේ පැතිකඩ (Profile) සාර්ථකව යාවත්කාලීන කරන ලදී.", isError = false)
+            FeedbackBanner(str(R.string.profile_updated_success), isError = false)
           onSuccess()
         }
         .onFailure { err ->
           _profileFeedback.value =
-            FeedbackBanner(err.message ?: "පැතිකඩ සුරැකීම අසාර්ථක විය.", isError = true)
+            FeedbackBanner(err.message ?: str(R.string.profile_save_failed), isError = true)
         }
     }
   }
@@ -229,11 +307,40 @@ class MainViewModel(
     }
   }
 
-  private fun checkForUpdatesSilently() {
+  private fun checkForUpdatesSilently(allowAutoPrompt: Boolean, force: Boolean) {
+    val now = System.currentTimeMillis()
+    if (!force && !UpdatePromptPolicy.shouldRunThrottledCheck(lastUpdateCheckTimeMs, now)) {
+      return
+    }
+    if (!networkMonitor.isCurrentlyOnline()) return
+    lastUpdateCheckTimeMs = now
+
     viewModelScope.launch {
       val result = updateRepository.checkLatestRelease()
-      if (result is UpdateCheckResult.UpdateAvailable) {
-        _availableUpdateBanner.value = result.release
+      when (result) {
+        is UpdateCheckResult.UpdateAvailable -> {
+          _availableUpdateBanner.value = result.release
+          if (
+            allowAutoPrompt &&
+              UpdatePromptPolicy.shouldAutoShowPrompt(
+                promptedTags = promptedTagsInSession,
+                tagName = result.release.tagName,
+                isDialogCurrentlyVisible = _updateState.value.isVisible,
+              )
+          ) {
+            promptedTagsInSession.add(result.release.tagName)
+            _updateState.value =
+              UpdateDialogUiState(
+                isVisible = true,
+                isChecking = false,
+                checkResult = result,
+              )
+          }
+        }
+        is UpdateCheckResult.UpToDate -> {
+          _availableUpdateBanner.value = null
+        }
+        else -> Unit
       }
     }
   }
@@ -245,9 +352,11 @@ class MainViewModel(
         isChecking = true,
       )
     viewModelScope.launch {
+      lastUpdateCheckTimeMs = System.currentTimeMillis()
       val result = updateRepository.checkLatestRelease()
       if (result is UpdateCheckResult.UpdateAvailable) {
         _availableUpdateBanner.value = result.release
+        promptedTagsInSession.add(result.release.tagName)
       } else if (result is UpdateCheckResult.UpToDate) {
         _availableUpdateBanner.value = null
       }

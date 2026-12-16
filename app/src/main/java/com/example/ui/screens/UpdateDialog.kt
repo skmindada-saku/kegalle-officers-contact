@@ -46,6 +46,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
 import com.example.config.AppConfig
+import com.example.config.LanguageManager
 import com.example.data.GitHubReleaseInfo
 import com.example.data.UpdateCheckResult
 import com.example.ui.theme.LocalNeoColors
@@ -126,7 +127,7 @@ fun UpdateDialog(
               color = PoliceRoyalBlue,
             )
             Text(
-              "GitHub Releases පරීක්ෂා කරමින් පවතී…",
+              stringResource(R.string.update_checking),
               style = MaterialTheme.typography.bodyMedium,
               color = neo.textSecondary,
             )
@@ -149,7 +150,7 @@ fun UpdateDialog(
               )
               if (release.releaseNotes.isNotBlank()) {
                 Text(
-                  text = "වෙනස්කම් සටහන (Release Notes):\n${release.releaseNotes}",
+                  text = "${stringResource(R.string.update_release_notes_header)}\n${release.releaseNotes}",
                   style = MaterialTheme.typography.bodyMedium,
                   color = neo.textSecondary,
                 )
@@ -193,8 +194,9 @@ fun UpdateDialog(
 
         if (state.isDownloading) {
           Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val pct = (state.downloadProgress * 100).toInt()
             Text(
-              text = "APK බාගත වෙමින් පවතී (${(state.downloadProgress * 100).toInt()}%)…",
+              text = stringResource(R.string.update_downloading, pct),
               style = MaterialTheme.typography.bodyMedium,
               color = neo.textPrimary,
             )
@@ -218,15 +220,18 @@ fun UpdateDialog(
         if (readyApk != null) {
           Text(
             text =
-              "APK සත්‍යාපනය සම්පූර්ණයි (v${readyApk.versionName}, code ${readyApk.versionCode}).",
+              stringResource(
+                R.string.update_verified_ready,
+                readyApk.versionName,
+                readyApk.versionCode,
+              ),
             style = MaterialTheme.typography.bodyMedium,
             color = StatusSuccess,
             fontWeight = FontWeight.Medium,
           )
           if (!hasInstallPermission) {
             Text(
-              text =
-                "Live Update ස්ථාපනය කිරීමට Android Settings හි 'Install unknown apps' අවසරය සක්‍රිය කර ආපසු පැමිණෙන්න.",
+              text = stringResource(R.string.update_permission_notice),
               style = MaterialTheme.typography.bodyMedium,
               color = StatusWarning,
             )
@@ -245,7 +250,7 @@ fun UpdateDialog(
               if (!allowed) {
                 Toast.makeText(
                     context,
-                    "APK ස්ථාපනය සඳහා 'Install unknown apps' අවසරය සක්‍රිය කරන්න.",
+                    LanguageManager.getString(context, R.string.update_permission_toast),
                     Toast.LENGTH_LONG,
                   )
                   .show()
