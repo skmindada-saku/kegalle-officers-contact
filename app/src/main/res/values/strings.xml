@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kegalle Contacts</string>
+    <string name="app_full_title">කෑගල්ල පොලිස් නිලධාරී සම්බන්ධතා</string>
+    <string name="app_subtitle">Kegalle Police Officer\'s Contact Directory</string>
+
+    <!-- Navigation & Screen Titles -->
+    <string name="title_contacts">නිලධාරී සම්බන්ධතා</string>
+    <string name="title_login">නිලධාරී පිවිසුම</string>
+    <string name="title_add_contact">නව සම්බන්ධතාව</string>
+    <string name="title_edit_contact">සංස්කරණය කරන්න</string>
+    <string name="title_csv_import">CSV Import</string>
+    <string name="title_updates">යාවත්කාලීන පරීක්ෂා කරන්න</string>
+    <string name="title_setup_required">Firebase සැකසීම අවශ්‍යයි</string>
+
+    <!-- Search & Contact Actions -->
+    <string name="search_hint">සොයන්න (නිලය, අංකය, නම, දුරකථන)</string>
+    <string name="clear_search">සෙවුම හිස් කරන්න</string>
+    <string name="action_call">ඇමතුමක් ලබාගන්න</string>
+    <string name="action_message">පණිවිඩයක් යවන්න</string>
+    <string name="action_edit">සංස්කරණය කරන්න</string>
+    <string name="action_add_contact">නව සම්බන්ධතාව</string>
+    <string name="action_save">සුරකින්න</string>
+    <string name="action_cancel">අවලංගු කරන්න</string>
+    <string name="action_logout">පිටවන්න</string>
+    <string name="action_retry">නැවත උත්සාහ කරන්න</string>
+    <string name="action_back">ආපසු</string>
+
+    <!-- Form Labels -->
+    <string name="label_display_name">Rank Reg.No Name (නිලය, අංකය සහ නම)</string>
+    <string name="label_mobile_number">Mobile Number (දුරකථන අංකය - විකල්ප)</string>
+    <string name="label_email">විද්‍යුත් තැපෑල (Email Address)</string>
+    <string name="label_password">මුරපදය (Password)</string>
+    <string name="action_login">පිවිසෙන්න (Login)</string>
+    <string name="error_name_required">නිලය, රෙජිස්ටර් අංකය සහ නම අනිවාර්ය වේ.</string>
+    <string name="no_mobile_number">දුරකථන අංකය ඇතුළත් කර නොමැත</string>
+    <string name="no_dialer_app">දුරකථන ඇමතුම් යෙදුමක් හමු නොවීය.</string>
+    <string name="no_sms_app">SMS පණිවිඩ යෙදුමක් හමු නොවීය.</string>
+
+    <!-- Auth & Access Control -->
+    <string name="auth_admin_only_note">සියලුම සත්‍යාපිත පරිශීලකයින්ට නාමාවලිය කියවීමේ ප්‍රවේශය හිමිවේ. සම්බන්ධතා එකතු කිරීම හා සංස්කරණය කිරීම Admin හට පමණි.</string>
+    <string name="action_continue_google">Google ගිණුමෙන් පිවිසෙන්න</string>
+    <string name="action_create_account">නව ගිණුමක් සාදන්න (Create Account)</string>
+    <string name="action_forgot_password">මුරපදය අමතකද?</string>
+    <string name="title_register">නව ගිණුමක් සාදන්න</string>
+    <string name="title_verify_email">විද්‍යුත් තැපෑල සත්‍යාපනය</string>
+    <string name="title_profile">මගේ පැතිකඩ (Profile)</string>
+    <string name="title_admin_dashboard">පරිපාලක පුවරුව (Admin)</string>
+    <string name="nav_profile">පැතිකඩ</string>
+    <string name="nav_admin">Admin</string>
+    <string name="error_not_authorized">අනුමැතිය නොමැත</string>
+    <string name="error_access_revoked">අනුමැතිය නොමැත — ඔබගේ ප්‍රවේශ අනුමැතිය අවලංගු කර ඇත. කරුණාකර පරිපාලක අමතන්න.</string>
+    <string name="error_account_inactive">අනුමැතිය නොමැත — කරුණාකර නැවත පිවිසෙන්න.</string>
+    <string name="error_check_internet">අන්තර්ජාල සම්බන්ධතාව පරීක්ෂා කරන්න</string>
+
+    <!-- Cloud Sync Status -->
+    <string name="sync_label">Cloud Sync</string>
+    <string name="sync_synced">Cloud Sync සම්පූර්ණයි</string>
+    <string name="sync_syncing">සමමුහුර්ත වෙමින් පවතී…</string>
+    <string name="sync_pending">Pending Writes (අන්තර්ජාලය ලැබුණු පසු යාවත්කාලීන වේ)</string>
+    <string name="sync_offline">Offline මාදිලිය (Cache දත්ත පෙන්වයි)</string>
+    <string name="sync_error">Cloud Sync දෝෂයකි</string>
+
+    <!-- CSV Import -->
+    <string name="csv_select_file">CSV ගොනුව තෝරන්න</string>
+    <string name="csv_confirm_import">Cloud වෙත Import කරන්න</string>
+    <string name="csv_do_not_close">Import අවසන් වන තුරු App එක වසා නොදමන්න.</string>
+    <string name="csv_requires_internet">CSV Import සඳහා අන්තර්ජාල සම්බන්ධතාව අනිවාර්ය වේ. අන්තර්ජාල සම්බන්ධතාව පරීක්ෂා කරන්න.</string>
+
+    <!-- App Update -->
+    <string name="update_check_button">යාවත්කාලීන පරීක්ෂා කරන්න</string>
+    <string name="update_current_version">වත්මන් අනුවාදය</string>
+    <string name="update_latest_version">නවතම අනුවාදය</string>
+    <string name="update_available">නව යාවත්කාලීනයක් ඇත</string>
+    <string name="update_not_available">ඔබ භාවිත කරන්නේ නවතම අනුවාදයයි.</string>
+    <string name="update_download">APK බාගත කරන්න</string>
+    <string name="update_install">යාවත්කාලීනය ස්ථාපනය කරන්න</string>
+    <string name="update_grant_permission">ස්ථාපන අවසරය ලබා දෙන්න</string>
+
+    <!-- Directory Dashboard & Navigation -->
+    <string name="header_all_contacts">සියලුම සම්බන්ධතා</string>
+    <string name="stat_all_contacts">මුළු ගණන</string>
+    <string name="stat_missing_mobile">අංක රහිත</string>
+    <string name="stat_last_sync">Cloud Sync</string>
+    <string name="nav_contacts">සම්බන්ධතා</string>
+    <string name="nav_csv_import">CSV</string>
+    <string name="nav_updates">Update</string>
+    <string name="nav_more">වැඩිදුර</string>
+    <string name="toggle_theme">තේමාව මාරු කරන්න</string>
+
+    <!-- Empty & States -->
+    <string name="empty_contacts">සම්බන්ධතා කිසිවක් හමු නොවීය.</string>
+    <string name="loading_contacts">සම්බන්ධතා පූරණය වෙමින් පවතී…</string>
+</resources>

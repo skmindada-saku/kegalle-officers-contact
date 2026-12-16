@@ -1,0 +1,64 @@
+package com.example.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+// Core Brand & Azure/Cobalt Gradient Palette (Neomorphic & Contacts Blue Theme)
+val PoliceNavy = Color(0xFF0B1A3B)
+val PoliceNavyDark = Color(0xFF071128)
+val PoliceRoyalBlue = Color(0xFF1D63ED)
+val PoliceAzure = Color(0xFF2896FF)
+val PoliceAzureEnd = Color(0xFF1A56E8)
+val PoliceSkyContainer = Color(0xFFDBEAFE)
+val PoliceOnSkyContainer = Color(0xFF0B254D)
+val PoliceGold = Color(0xFFC5941F)
+val PoliceGoldContainer = Color(0xFFFEF3C7)
+
+// Light Neomorphic Canvas & Surfaces
+val NeoLightBgTop = Color(0xFFEAF2FD)
+val NeoLightBgMid = Color(0xFFF4F8FF)
+val NeoLightBgBottom = Color(0xFFE6EFFB)
+val NeoLightSurface = Color(0xFFF3F7FE)
+val NeoLightCard = Color(0xFFFFFFFF)
+val NeoLightWell = Color(0xFFEDF3FC)
+val NeoLightShadowDark = Color(0xFFBFD0EA)
+val NeoLightShadowLight = Color(0xFFFFFFFF)
+val NeoLightOrbSoft = Color(0xFFD5E4FB)
+val NeoLightOrbAccent = Color(0xFF8DB7FA)
+
+// Dark Neomorphic Canvas & Surfaces
+val NeoDarkBgTop = Color(0xFF0A1222)
+val NeoDarkBgMid = Color(0xFF0F1A30)
+val NeoDarkBgBottom = Color(0xFF09101E)
+val NeoDarkSurface = Color(0xFF15223C)
+val NeoDarkCard = Color(0xFF182744)
+val NeoDarkWell = Color(0xFF101B32)
+val NeoDarkShadowDark = Color(0xFF050A14)
+val NeoDarkShadowLight = Color(0xFF22365E)
+val NeoDarkOrbSoft = Color(0xFF1A2D52)
+val NeoDarkOrbAccent = Color(0xFF2653A8)
+
+// Shared Surfaces & Borders
+val SurfaceBackground = NeoLightBgMid
+val SurfaceWhite = Color(0xFFFFFFFF)
+val SurfaceVariantCool = Color(0xFFE8EFF9)
+val BorderHairline = Color(0xFFDCE6F4)
+val BorderHairlineDark = Color(0xFF26395E)
+
+val TextPrimary = Color(0xFF0B1A3B)
+val TextSecondary = Color(0xFF5D6E8C)
+val TextPrimaryDark = Color(0xFFF1F5FB)
+val TextSecondaryDark = Color(0xFFA0B1CE)
+
+// Status & Stat Card Semantic Colors
+val StatusSuccess = Color(0xFF16A34A)
+val StatusSuccessBg = Color(0xFFE7F9EE)
+val StatusSuccessBgDark = Color(0xFF113322)
+val StatusWarning = Color(0xFFD97706)
+val StatusWarningBg = Color(0xFFFFF4E3)
+val StatusWarningBgDark = Color(0xFF382610)
+val StatusError = Color(0xFFDC2626)
+val StatusErrorBg = Color(0xFFFEE2E2)
+val StatusErrorBgDark = Color(0xFF3B151A)
+val StatusInfo = Color(0xFF1D63ED)
+val StatusInfoBg = Color(0xFFE9F2FF)
+val StatusInfoBgDark = Color(0xFF142A4F)

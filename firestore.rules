@@ -1,0 +1,112 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null &&
+        (
+          ('email_verified' in request.auth.token && request.auth.token.email_verified == true) ||
+          ('firebase' in request.auth.token &&
+            request.auth.token.firebase is map &&
+            'sign_in_provider' in request.auth.token.firebase &&
+            request.auth.token.firebase.sign_in_provider == 'phone')
+        );
+    }
+
+    function isValidId(id) {
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.role == 'admin' &&
+        get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.active == true;
+    }
+
+    function validOfficer(data) {
+      return data.keys().hasAll(['displayName', 'mobileNumber']) &&
+        data.keys().hasOnly(['displayName', 'mobileNumber']) &&
+        data.displayName is string &&
+        data.displayName.trim().size() >= 1 &&
+        data.displayName.size() <= 200 &&
+        data.mobileNumber is string &&
+        data.mobileNumber.size() <= 40;
+    }
+
+    function validUserProfile(data) {
+      return data.keys().hasAll(['displayName', 'mobileNumber']) &&
+        data.keys().hasOnly(['displayName', 'mobileNumber']) &&
+        data.displayName is string &&
+        data.displayName.trim().size() >= 1 &&
+        data.displayName.size() <= 200 &&
+        data.mobileNumber is string &&
+        data.mobileNumber.size() <= 40;
+    }
+
+    // Legacy allowlist retired from normal login; lock all client access
+    match /userAccess/{uid} {
+      allow get, list, create, update, delete: if false;
+    }
+
+    // Server-managed Admin role registry; clients can only read their own doc
+    match /adminUsers/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // User profile records: strictly displayName & mobileNumber, owner R/W, Admin count read
+    match /userProfiles/{uid} {
+      allow get: if (isSignedIn() && isValidId(uid) && request.auth.uid == uid) ||
+        (isAdmin() && isValidId(uid));
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+        isValidId(uid) &&
+        request.auth.uid == uid &&
+        validUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidId(uid) &&
+        request.auth.uid == uid &&
+        validUserProfile(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'mobileNumber']);
+
+      allow delete: if false;
+    }
+
+    // Kegalle Police officer contacts: verified users read, active admins add/edit, zero deletes
+    match /officers/{contactId} {
+      allow get: if isSignedIn() && isValidId(contactId);
+      allow list: if isSignedIn();
+
+      allow create: if isAdmin() &&
+        isValidId(contactId) &&
+        validOfficer(incoming());
+
+      allow update: if isAdmin() &&
+        isValidId(contactId) &&
+        validOfficer(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'mobileNumber']);
+
+      allow delete: if false;
+    }
+  }
+}

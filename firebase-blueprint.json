@@ -1,0 +1,89 @@
+{
+  "entities": {
+    "OfficerContact": {
+      "title": "OfficerContact",
+      "description": "Kegalle Police Division officer contact record containing strictly displayName and mobileNumber.",
+      "type": "object",
+      "properties": {
+        "displayName": {
+          "type": "string",
+          "description": "Rank, Registration Number, and Name combined in a single text field."
+        },
+        "mobileNumber": {
+          "type": "string",
+          "description": "Officer mobile phone number stored strictly as text (may be empty)."
+        }
+      },
+      "required": ["displayName", "mobileNumber"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user's own profile containing strictly displayName and mobileNumber. Privilege fields are forbidden.",
+      "type": "object",
+      "properties": {
+        "displayName": {
+          "type": "string",
+          "description": "User full display name."
+        },
+        "mobileNumber": {
+          "type": "string",
+          "description": "User mobile number stored as text (may initially be empty for Google sign-in before completion)."
+        }
+      },
+      "required": ["displayName", "mobileNumber"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Server-managed administrator role record keyed by Firebase Auth UID. Read-only to the owning user; zero client writes.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "description": "Must equal 'admin' for administrative privileges."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether administrative privileges are currently active."
+        }
+      },
+      "required": ["role", "active"]
+    },
+    "UserAccess": {
+      "title": "UserAccess",
+      "description": "Legacy v1.1.x allowlist collection retired from normal login gating and locked against client access.",
+      "type": "object",
+      "properties": {
+        "active": {
+          "type": "boolean"
+        }
+      },
+      "required": ["active"]
+    }
+  },
+  "firestore": {
+    "/officers/{contactId}": {
+      "schema": {
+        "$ref": "#/entities/OfficerContact"
+      },
+      "description": "Shared police division contacts directory. Any verified signed-in user may read; only active admins may create or update; deletes are forbidden."
+    },
+    "/userProfiles/{uid}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "User profile records keyed by Firebase Auth UID. Owning user may read/create/update strictly displayName and mobileNumber; admins may read count; deletes are forbidden."
+    },
+    "/adminUsers/{uid}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Admin role assignment documents managed strictly via Firebase Console. Owning verified user may read own document; list and all writes are forbidden."
+    },
+    "/userAccess/{uid}": {
+      "schema": {
+        "$ref": "#/entities/UserAccess"
+      },
+      "description": "Retired v1.1.x collection retained safely with client reads/writes disabled."
+    }
+  }
+}

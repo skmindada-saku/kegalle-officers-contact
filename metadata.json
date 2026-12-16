@@ -1,0 +1,6 @@
+{
+  "name": "Kegalle Contacts",
+  "description": "Kegalle Police Officer's Contact App — Secure Firebase Cloud Directory, CSV Import, Real-time Sync, and GitHub APK Update System.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

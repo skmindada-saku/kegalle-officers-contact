@@ -1,0 +1,186 @@
+name: Release Signed APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release-apk:
+    name: Validate, Test & Build Signed Release APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify Tag Version matches Gradle versionName & versionCode increments
+        id: version_check
+        shell: bash
+        run: |
+          TAG_NAME="${GITHUB_REF_NAME}"
+          TAG_VERSION="${TAG_NAME#v}"
+          GRADLE_VERSION=$(grep -E 'versionName\s*=' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
+          GRADLE_CODE=$(grep -E 'versionCode\s*=' app/build.gradle.kts | head -n1 | sed -E 's/[^0-9]*([0-9]+).*/\1/')
+
+          echo "Git Tag: ${TAG_NAME} (version: ${TAG_VERSION})"
+          echo "Gradle versionName: ${GRADLE_VERSION}"
+          echo "Gradle versionCode: ${GRADLE_CODE}"
+
+          if [ -z "$GRADLE_VERSION" ] || [ -z "$GRADLE_CODE" ]; then
+            echo "::error::Could not extract versionName or versionCode from app/build.gradle.kts"
+            exit 1
+          fi
+
+          if [ "$TAG_VERSION" != "$GRADLE_VERSION" ]; then
+            echo "::error::Tag version ($TAG_VERSION) does NOT match app/build.gradle.kts versionName ($GRADLE_VERSION). Aborting release."
+            exit 1
+          fi
+
+          PREV_TAG=$(git tag --sort=-v:refname | grep -E '^v[0-9]+' | grep -v "^${TAG_NAME}$" | head -n1 || true)
+          if [ -n "$PREV_TAG" ]; then
+            PREV_CODE=$(git show "${PREV_TAG}:app/build.gradle.kts" | grep -E 'versionCode\s*=' | head -n1 | sed -E 's/[^0-9]*([0-9]+).*/\1/' || echo "0")
+            echo "Previous Tag: ${PREV_TAG} (versionCode: ${PREV_CODE})"
+            if [ "$GRADLE_CODE" -le "$PREV_CODE" ]; then
+              echo "::error::versionCode ($GRADLE_CODE) must be strictly greater than previous release ${PREV_TAG} versionCode ($PREV_CODE)."
+              exit 1
+            fi
+          fi
+
+          echo "version_name=${GRADLE_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${GRADLE_CODE}" >> "$GITHUB_OUTPUT"
+
+      - name: Verify required Firebase & Signing Secrets
+        shell: bash
+        env:
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID || secrets.GOOGLE_WEB_CLIENT_ID }}
+        run: |
+          missing=0
+          for var in FIREBASE_API_KEY FIREBASE_APP_ID FIREBASE_PROJECT_ID SIGNING_KEY_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            val="${!var}"
+            if [ -z "$val" ] || [[ "$val" == YOUR_* ]]; then
+              echo "::error::Required GitHub Secret $var is missing or still a placeholder."
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            exit 1
+          fi
+          if [ -z "$GOOGLE_WEB_CLIENT_ID" ] || [[ "$GOOGLE_WEB_CLIENT_ID" == YOUR_* ]]; then
+            echo "::warning::GOOGLE_WEB_CLIENT_ID is not set in GitHub Actions Variables/Secrets. Google Sign-In will show a setup prompt until configured."
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK 36 & Build Tools
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Ensure gradlew is executable
+        run: chmod +x ./gradlew
+
+      - name: Decode Release Keystore
+        shell: bash
+        env:
+          SIGNING_KEY_BASE64: ${{ secrets.SIGNING_KEY_BASE64 }}
+        run: |
+          echo "$SIGNING_KEY_BASE64" | base64 --decode > "${RUNNER_TEMP}/release.jks"
+          if [ ! -s "${RUNNER_TEMP}/release.jks" ]; then
+            echo "::error::Decoded release keystore is empty."
+            exit 1
+          fi
+
+      - name: Run Unit & Robolectric Tests
+        env:
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          GITHUB_OWNER: ${{ github.repository_owner }}
+          GITHUB_REPO: ${{ github.event.repository.name }}
+          GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID || secrets.GOOGLE_WEB_CLIENT_ID }}
+        run: ./gradlew :app:testDebugUnitTest --no-daemon
+
+      - name: Build Signed Release APK
+        env:
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          GITHUB_OWNER: ${{ github.repository_owner }}
+          GITHUB_REPO: ${{ github.event.repository.name }}
+          GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID || secrets.GOOGLE_WEB_CLIENT_ID }}
+          KEYSTORE_PATH: ${{ runner.temp }}/release.jks
+          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          ./gradlew :app:assembleRelease --no-daemon \
+            -Pandroid.injected.signing.store.file="${RUNNER_TEMP}/release.jks" \
+            -Pandroid.injected.signing.store.password="${{ secrets.KEYSTORE_PASSWORD }}" \
+            -Pandroid.injected.signing.key.alias="${{ secrets.KEY_ALIAS }}" \
+            -Pandroid.injected.signing.key.password="${{ secrets.KEY_PASSWORD }}"
+
+      - name: Verify APK Signature & Generate SHA-256 Checksum
+        id: apk_verify
+        shell: bash
+        run: |
+          APK_PATH="app/build/outputs/apk/release/app-release.apk"
+          if [ ! -f "$APK_PATH" ]; then
+            echo "::error::Release APK was not produced at $APK_PATH"
+            exit 1
+          fi
+          APKSIGNER=$(find "${ANDROID_HOME}/build-tools" -name "apksigner" | sort -V | tail -n1)
+          CERT_OUTPUT=$("$APKSIGNER" verify --print-certs "$APK_PATH")
+          echo "$CERT_OUTPUT"
+          ACTUAL_CERT=$(printf '%s\n' "$CERT_OUTPUT" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {gsub(":","",$2); print toupper($2); exit}')
+          EXPECTED_CERT="BE2751D73D809A1B9B96678E7991CE352371EF38EB823BFF37ED5054F7A2C158"
+          if [ "$ACTUAL_CERT" != "$EXPECTED_CERT" ]; then
+            echo "::error::APK signing certificate does not match the installed app."
+            echo "::error::Expected: ${EXPECTED_CERT}"
+            echo "::error::Actual: ${ACTUAL_CERT:-not found}"
+            exit 1
+          fi
+          OUT_APK="kegalle-police-contacts-v${{ steps.version_check.outputs.version_name }}.apk"
+          cp "$APK_PATH" "$OUT_APK"
+          sha256sum "$OUT_APK" > "${OUT_APK}.sha256"
+          cat "${OUT_APK}.sha256"
+          echo "apk_asset=${OUT_APK}" >> "$GITHUB_OUTPUT"
+          echo "sha_asset=${OUT_APK}.sha256" >> "$GITHUB_OUTPUT"
+
+      - name: Clean temporary keystore
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/release.jks"
+
+      - name: Create GitHub Release with Signed APK & SHA-256
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: "Kegalle Police Officer's Contact App v${{ steps.version_check.outputs.version_name }}"
+          draft: false
+          prerelease: false
+          make_latest: true
+          generate_release_notes: true
+          files: |
+            ${{ steps.apk_verify.outputs.apk_asset }}
+            ${{ steps.apk_verify.outputs.sha_asset }}
