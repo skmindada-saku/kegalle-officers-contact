@@ -82,11 +82,11 @@ jobs:
             echo "::warning::GOOGLE_WEB_CLIENT_ID is not set in GitHub Actions Variables/Secrets. Google Sign-In will show a setup prompt until configured."
           fi
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
