@@ -35,7 +35,6 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.theme.LocalNeoColors
-import com.example.ui.theme.PoliceRoyalBlue
 import com.example.ui.theme.neoInsetWell
 import com.example.ui.theme.neoSurface
 
@@ -79,7 +78,7 @@ fun NeoPillTextField(
         enabled = enabled,
         singleLine = true,
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = neo.textPrimary),
-        cursorBrush = SolidColor(PoliceRoyalBlue),
+        cursorBrush = SolidColor(neo.accentPrimary),
         visualTransformation = visualTransformation,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
@@ -114,7 +113,7 @@ fun GoogleSignInCapsuleButton(
   ) {
     if (isLoading) {
       CircularProgressIndicator(
-        color = PoliceRoyalBlue,
+        color = neo.accentPrimary,
         strokeWidth = 2.dp,
         modifier = Modifier.size(20.dp),
       )

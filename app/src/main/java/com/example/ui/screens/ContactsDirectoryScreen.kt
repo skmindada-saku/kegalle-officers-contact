@@ -112,17 +112,19 @@ import com.example.model.ContactsUiState
 import com.example.model.OfficerContact
 import com.example.model.UserRole
 import com.example.ui.components.Animated3DPoliceLogo
+import com.example.ui.components.Festive2027GreetingPill
+import com.example.ui.components.FestiveSnowfallOverlay
 import com.example.ui.theme.ContactRowNameStyle
 import com.example.ui.theme.ContactRowPhoneStyle
+import com.example.ui.theme.LocalFestiveUiState
 import com.example.ui.theme.LocalNeoColors
-import com.example.ui.theme.PoliceAzure
-import com.example.ui.theme.PoliceAzureEnd
-import com.example.ui.theme.PoliceRoyalBlue
 import com.example.ui.theme.StatusError
 import com.example.ui.theme.StatusInfo
 import com.example.ui.theme.StatusSuccess
 import com.example.ui.theme.StatusWarning
 import com.example.ui.theme.neoSurface
+import java.text.DateFormat
+import java.util.Date
 import kotlin.math.abs
 
 @Composable
@@ -157,10 +159,12 @@ fun ContactsDirectoryScreen(
   val snackbarHostState = remember { SnackbarHostState() }
   var menuExpanded by remember { mutableStateOf(false) }
   var showSecurityInfoDialog by remember { mutableStateOf(false) }
+  var showDirectoryStatsDialog by remember { mutableStateOf(false) }
   var filterMissingOnly by rememberSaveable { mutableStateOf(false) }
   var sortAscending by rememberSaveable { mutableStateOf(true) }
 
   val isAdmin = userRole == UserRole.ADMIN
+  val readyContactsState = contactsState as? ContactsUiState.Ready
 
   LaunchedEffect(actionMessage) {
     if (!actionMessage.isNullOrBlank()) {
@@ -201,17 +205,21 @@ fun ContactsDirectoryScreen(
       contentAlignment = Alignment.TopCenter,
     ) {
       Column(modifier = Modifier.fillMaxSize()) {
-        // Curved Azure Blue Top Header + Role Chip + Search Bar
+        // Curved Theme Top Header + Role Chip + Search Bar
         Box(
           modifier =
             Modifier.fillMaxWidth()
               .clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
-              .background(Brush.verticalGradient(listOf(PoliceAzure, PoliceAzureEnd)))
+              .background(Brush.verticalGradient(listOf(neo.headerGradientStart, neo.headerGradientEnd)))
               .statusBarsPadding()
               .windowInsetsPadding(WindowInsets.displayCutout)
               .padding(top = 10.dp, bottom = 14.dp),
           contentAlignment = Alignment.TopCenter,
         ) {
+          FestiveSnowfallOverlay(
+            onHeaderBackground = true,
+            modifier = Modifier.matchParentSize(),
+          )
           Column(
             modifier = Modifier.fillMaxWidth().widthIn(max = 680.dp).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -284,6 +292,10 @@ fun ContactsDirectoryScreen(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                   )
+                  if (LocalFestiveUiState.current.isFestive) {
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Festive2027GreetingPill()
+                  }
                 }
               }
 
@@ -360,7 +372,7 @@ fun ContactsDirectoryScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                   ) {
-                    CircularProgressIndicator(color = PoliceRoyalBlue)
+                    CircularProgressIndicator(color = neo.accentPrimary)
                     Text(
                       text = stringResource(R.string.loading_contacts),
                       style = MaterialTheme.typography.bodyMedium,
@@ -399,31 +411,16 @@ fun ContactsDirectoryScreen(
                 }
               }
               is ContactsUiState.Ready -> {
+                LiveCloudSyncHeader(
+                  readyState = contactsState,
+                  onClick = { showDirectoryStatsDialog = true },
+                  modifier = Modifier.padding(top = 10.dp, bottom = 4.dp),
+                )
+
                 LazyColumn(
                   modifier = Modifier.fillMaxSize().testTag("contacts_list"),
-                  contentPadding = PaddingValues(top = 10.dp, bottom = 92.dp),
+                  contentPadding = PaddingValues(top = 4.dp, bottom = 92.dp),
                 ) {
-                  item(key = "summary_stats") {
-                    SummaryStatsRow(
-                      totalCount = totalCount,
-                      missingMobileCount = missingMobileCount,
-                      syncStatus = contactsState.syncStatus,
-                      filterMissingOnly = filterMissingOnly,
-                      onSelectAll = { filterMissingOnly = false },
-                      onToggleMissingOnly = { filterMissingOnly = !filterMissingOnly },
-                      onOpenSyncInfo = { showSecurityInfoDialog = true },
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                  }
-
-                  item(key = "sync_banner") {
-                    SyncStatusCard(
-                      syncStatus = contactsState.syncStatus,
-                      totalCount = totalCount,
-                      displayedCount = displayedContacts.size,
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                  }
 
                   if (needsMobilePrompt) {
                     item(key = "complete_profile_banner") {
@@ -449,13 +446,13 @@ fun ContactsDirectoryScreen(
                           Icon(
                             imageVector = Icons.Filled.Phone,
                             contentDescription = null,
-                            tint = PoliceRoyalBlue,
+                            tint = neo.accentPrimary,
                             modifier = Modifier.size(18.dp),
                           )
                           Text(
                             text = stringResource(R.string.profile_mobile_prompt),
                             style = MaterialTheme.typography.labelLarge,
-                            color = PoliceRoyalBlue,
+                            color = neo.accentPrimary,
                             maxLines = 2,
                           )
                         }
@@ -515,7 +512,7 @@ fun ContactsDirectoryScreen(
                         Text(
                           text = stringResource(R.string.action_install),
                           style = MaterialTheme.typography.labelLarge,
-                          color = PoliceRoyalBlue,
+                          color = neo.accentPrimary,
                           fontWeight = FontWeight.Bold,
                         )
                       }
@@ -572,7 +569,7 @@ fun ContactsDirectoryScreen(
                         Icon(
                           imageVector = Icons.Filled.SwapVert,
                           contentDescription = null,
-                          tint = PoliceRoyalBlue,
+                          tint = neo.accentPrimary,
                           modifier = Modifier.size(16.dp),
                         )
                         Text(
@@ -580,7 +577,7 @@ fun ContactsDirectoryScreen(
                             if (sortAscending) stringResource(R.string.sort_az)
                             else stringResource(R.string.sort_za),
                           style = MaterialTheme.typography.labelMedium,
-                          color = PoliceRoyalBlue,
+                          color = neo.accentPrimary,
                           fontWeight = FontWeight.Bold,
                         )
                       }
@@ -671,11 +668,23 @@ fun ContactsDirectoryScreen(
       // Role-aware Bottom Navigation Bar
       ContactsBottomNavigationBar(
         isAdmin = isAdmin,
+        totalCount = totalCount,
+        missingMobileCount = missingMobileCount,
+        readyContactsState = readyContactsState,
+        filterMissingOnly = filterMissingOnly,
         availableUpdateBanner = availableUpdateBanner,
         menuExpanded = menuExpanded,
         isDarkTheme = isDarkTheme,
         currentLanguage = currentLanguage,
         onContactsTab = { filterMissingOnly = false },
+        onToggleFilterMissing = {
+          menuExpanded = false
+          filterMissingOnly = !filterMissingOnly
+        },
+        onOpenDirectoryStats = {
+          menuExpanded = false
+          showDirectoryStatsDialog = true
+        },
         onOpenRegisteredUsers = {
           menuExpanded = false
           onOpenRegisteredUsers()
@@ -717,14 +726,29 @@ fun ContactsDirectoryScreen(
     }
   }
 
+  if (showDirectoryStatsDialog) {
+    DirectoryAndSyncStatsDialog(
+      totalCount = totalCount,
+      missingMobileCount = missingMobileCount,
+      readyState = readyContactsState,
+      filterMissingOnly = filterMissingOnly,
+      onToggleFilterMissing = { filterMissingOnly = !filterMissingOnly },
+      onShowAllContacts = { filterMissingOnly = false },
+      onDismiss = { showDirectoryStatsDialog = false },
+    )
+  }
+
   if (showSecurityInfoDialog) {
     AlertDialog(
       onDismissRequest = { showSecurityInfoDialog = false },
+      containerColor = neo.neoCard,
+      shape = RoundedCornerShape(24.dp),
       title = { Text(stringResource(R.string.security_dialog_title), color = neo.textPrimary) },
       text = {
         Text(
           text = stringResource(R.string.security_dialog_body),
           style = MaterialTheme.typography.bodyMedium,
+          color = neo.textSecondary,
         )
       },
       confirmButton = {
@@ -797,246 +821,306 @@ private fun HeaderSearchPill(
 }
 
 @Composable
-private fun SummaryStatsRow(
-  totalCount: Int,
-  missingMobileCount: Int,
-  syncStatus: CloudSyncStatus,
-  filterMissingOnly: Boolean,
-  onSelectAll: () -> Unit,
-  onToggleMissingOnly: () -> Unit,
-  onOpenSyncInfo: () -> Unit,
+private fun LiveCloudSyncHeader(
+  readyState: ContactsUiState.Ready,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
 ) {
+  val context = LocalContext.current
   val neo = LocalNeoColors.current
-  val syncLabel =
-    when (syncStatus) {
-      CloudSyncStatus.SYNCED -> stringResource(R.string.stat_sync_live)
-      CloudSyncStatus.SYNCING -> stringResource(R.string.stat_sync_syncing)
-      CloudSyncStatus.PENDING_WRITES -> stringResource(R.string.stat_sync_pending)
-      CloudSyncStatus.OFFLINE_CACHE -> stringResource(R.string.stat_sync_offline)
-      CloudSyncStatus.ERROR -> stringResource(R.string.stat_sync_error)
+
+  val statusLabel =
+    when (readyState.syncStatus) {
+      CloudSyncStatus.SYNCED -> stringResource(R.string.status_sync_connected)
+      CloudSyncStatus.SYNCING ->
+        if (readyState.isFromCache) {
+          "${stringResource(R.string.sync_syncing)} • ${stringResource(R.string.sync_source_cache_short)}"
+        } else {
+          stringResource(R.string.sync_syncing)
+        }
+      CloudSyncStatus.PENDING_WRITES ->
+        "${stringResource(R.string.sync_pending)} • ${stringResource(R.string.sync_pending_short)}"
+      CloudSyncStatus.OFFLINE_CACHE ->
+        "${stringResource(R.string.sync_offline)} • ${stringResource(R.string.sync_source_cache_short)}"
+      CloudSyncStatus.ERROR -> stringResource(R.string.sync_failed)
     }
-  val syncIcon =
-    when (syncStatus) {
-      CloudSyncStatus.SYNCED -> Icons.Filled.CloudDone
-      CloudSyncStatus.SYNCING, CloudSyncStatus.PENDING_WRITES -> Icons.Filled.CloudSync
-      CloudSyncStatus.OFFLINE_CACHE -> Icons.Filled.CloudOff
-      CloudSyncStatus.ERROR -> Icons.Filled.Error
-    }
-  val syncTint =
-    when (syncStatus) {
+
+  val statusTint =
+    when (readyState.syncStatus) {
       CloudSyncStatus.SYNCED -> StatusSuccess
       CloudSyncStatus.SYNCING -> StatusInfo
       CloudSyncStatus.PENDING_WRITES, CloudSyncStatus.OFFLINE_CACHE -> StatusWarning
       CloudSyncStatus.ERROR -> StatusError
     }
 
+  val statusBg =
+    when (readyState.syncStatus) {
+      CloudSyncStatus.SYNCED -> neo.statusSuccessBg
+      CloudSyncStatus.SYNCING -> neo.statusInfoBg
+      CloudSyncStatus.PENDING_WRITES, CloudSyncStatus.OFFLINE_CACHE -> neo.statusWarningBg
+      CloudSyncStatus.ERROR -> neo.statusErrorBg
+    }
+
+  val statusIcon =
+    when (readyState.syncStatus) {
+      CloudSyncStatus.SYNCED -> Icons.Filled.CloudDone
+      CloudSyncStatus.SYNCING, CloudSyncStatus.PENDING_WRITES -> Icons.Filled.CloudSync
+      CloudSyncStatus.OFFLINE_CACHE -> Icons.Filled.CloudOff
+      CloudSyncStatus.ERROR -> Icons.Filled.Error
+    }
+
+  val lastSyncText = formatLastSuccessfulSync(context, readyState.lastSuccessfulSyncMillis)
+
   Row(
-    modifier = Modifier.fillMaxWidth(),
-    horizontalArrangement = Arrangement.spacedBy(10.dp),
-  ) {
-    StatMiniCard(
-      icon = Icons.Filled.Groups,
-      iconBg = neo.statusInfoBg,
-      iconTint = StatusInfo,
-      value = totalCount.toString(),
-      label = stringResource(R.string.stat_all_contacts),
-      isHighlighted = !filterMissingOnly,
-      highlightColor = PoliceRoyalBlue,
-      onClick = onSelectAll,
-      modifier = Modifier.weight(1f),
-    )
-
-    StatMiniCard(
-      icon = Icons.Filled.PhoneDisabled,
-      iconBg = neo.statusWarningBg,
-      iconTint = StatusWarning,
-      value = missingMobileCount.toString(),
-      label = stringResource(R.string.stat_missing_mobile),
-      isHighlighted = filterMissingOnly,
-      highlightColor = StatusWarning,
-      onClick = onToggleMissingOnly,
-      modifier = Modifier.weight(1f),
-    )
-
-    StatMiniCard(
-      icon = syncIcon,
-      iconBg =
-        when (syncStatus) {
-          CloudSyncStatus.SYNCED -> neo.statusSuccessBg
-          CloudSyncStatus.ERROR -> neo.statusErrorBg
-          CloudSyncStatus.SYNCING -> neo.statusInfoBg
-          else -> neo.statusWarningBg
-        },
-      iconTint = syncTint,
-      value = syncLabel,
-      label = stringResource(R.string.stat_last_sync),
-      isHighlighted = false,
-      highlightColor = syncTint,
-      onClick = onOpenSyncInfo,
-      modifier = Modifier.weight(1f),
-    )
-  }
-}
-
-@Composable
-private fun StatMiniCard(
-  icon: ImageVector,
-  iconBg: Color,
-  iconTint: Color,
-  value: String,
-  label: String,
-  isHighlighted: Boolean,
-  highlightColor: Color,
-  onClick: () -> Unit,
-  modifier: Modifier = Modifier,
-) {
-  val neo = LocalNeoColors.current
-  Column(
     modifier =
       modifier
-        .neoSurface(shape = RoundedCornerShape(16.dp), elevation = 8.dp)
-        .then(
-          if (isHighlighted) {
-            Modifier.border(1.5.dp, highlightColor.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
-          } else {
-            Modifier
-          }
-        )
+        .fillMaxWidth()
+        .heightIn(min = 48.dp)
+        .neoSurface(shape = RoundedCornerShape(14.dp), elevation = 4.dp)
         .clickable { onClick() }
-        .padding(vertical = 10.dp, horizontal = 6.dp),
-    horizontalAlignment = Alignment.CenterHorizontally,
-    verticalArrangement = Arrangement.spacedBy(3.dp),
-  ) {
-    Box(
-      modifier = Modifier.size(32.dp).clip(CircleShape).background(iconBg),
-      contentAlignment = Alignment.Center,
-    ) {
-      Icon(
-        imageVector = icon,
-        contentDescription = null,
-        tint = iconTint,
-        modifier = Modifier.size(18.dp),
-      )
-    }
-    Text(
-      text = value,
-      style = MaterialTheme.typography.titleMedium,
-      color = neo.textPrimary,
-      fontWeight = FontWeight.Bold,
-      maxLines = 1,
-      overflow = TextOverflow.Ellipsis,
-    )
-    Text(
-      text = label,
-      style = MaterialTheme.typography.labelMedium,
-      color = neo.textSecondary,
-      fontSize = 10.5.sp,
-      maxLines = 1,
-      overflow = TextOverflow.Ellipsis,
-    )
-  }
-}
-
-@Composable
-private fun SyncStatusCard(
-  syncStatus: CloudSyncStatus,
-  totalCount: Int,
-  displayedCount: Int,
-) {
-  val neo = LocalNeoColors.current
-  val (title, subtitle, accentColor, badgeBg) =
-    when (syncStatus) {
-      CloudSyncStatus.SYNCED ->
-        Quad(
-          stringResource(R.string.sync_synced_title),
-          stringResource(R.string.sync_synced_subtitle, totalCount),
-          StatusSuccess,
-          neo.statusInfoBg,
-        )
-      CloudSyncStatus.SYNCING ->
-        Quad(
-          stringResource(R.string.sync_syncing),
-          stringResource(R.string.sync_syncing_subtitle, displayedCount),
-          StatusInfo,
-          neo.statusInfoBg,
-        )
-      CloudSyncStatus.PENDING_WRITES ->
-        Quad(
-          stringResource(R.string.sync_pending),
-          stringResource(R.string.sync_pending_subtitle),
-          StatusWarning,
-          neo.statusWarningBg,
-        )
-      CloudSyncStatus.OFFLINE_CACHE ->
-        Quad(
-          stringResource(R.string.sync_offline),
-          stringResource(R.string.sync_offline_subtitle, totalCount),
-          StatusWarning,
-          neo.statusWarningBg,
-        )
-      CloudSyncStatus.ERROR ->
-        Quad(
-          stringResource(R.string.sync_error),
-          stringResource(R.string.sync_error_subtitle),
-          StatusError,
-          neo.statusErrorBg,
-        )
-    }
-
-  Row(
-    modifier =
-      Modifier.fillMaxWidth()
-        .neoSurface(shape = RoundedCornerShape(16.dp), elevation = 6.dp)
-        .padding(horizontal = 12.dp, vertical = 9.dp)
-        .testTag("cloud_sync_banner"),
+        .padding(horizontal = 12.dp, vertical = 7.dp)
+        .testTag("live_cloud_sync_header"),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(10.dp),
   ) {
     Box(
-      modifier = Modifier.size(34.dp).clip(CircleShape).background(badgeBg),
+      modifier = Modifier.size(30.dp).clip(CircleShape).background(statusBg),
       contentAlignment = Alignment.Center,
     ) {
       Icon(
-        imageVector = Icons.Filled.Sync,
-        contentDescription = null,
-        tint = PoliceRoyalBlue,
-        modifier = Modifier.size(18.dp),
+        imageVector = statusIcon,
+        contentDescription = statusLabel,
+        tint = statusTint,
+        modifier = Modifier.size(16.dp),
       )
     }
 
     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+      ) {
+        Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(statusTint))
+        Text(
+          text = statusLabel,
+          style = MaterialTheme.typography.labelLarge,
+          color = neo.textPrimary,
+          fontWeight = FontWeight.Bold,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+      }
       Text(
-        text = title,
-        style = MaterialTheme.typography.labelLarge,
-        color = neo.textPrimary,
-        fontWeight = FontWeight.Bold,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-      )
-      Text(
-        text = subtitle,
-        style = MaterialTheme.typography.labelMedium,
+        text = lastSyncText,
+        style = MaterialTheme.typography.labelSmall,
         color = neo.textSecondary,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.testTag("live_cloud_sync_timestamp"),
       )
     }
 
     Icon(
-      imageVector =
-        when (syncStatus) {
-          CloudSyncStatus.SYNCED -> Icons.Filled.CheckCircle
-          CloudSyncStatus.ERROR -> Icons.Filled.Error
-          else -> Icons.Filled.Warning
-        },
-      contentDescription = null,
-      tint = accentColor,
-      modifier = Modifier.size(22.dp),
+      imageVector = Icons.Filled.Sync,
+      contentDescription = stringResource(R.string.sync_tap_details),
+      tint = neo.accentPrimary.copy(alpha = 0.78f),
+      modifier = Modifier.size(16.dp),
     )
   }
 }
 
-private data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
+@Composable
+private fun DirectoryAndSyncStatsDialog(
+  totalCount: Int,
+  missingMobileCount: Int,
+  readyState: ContactsUiState.Ready?,
+  filterMissingOnly: Boolean,
+  onToggleFilterMissing: () -> Unit,
+  onShowAllContacts: () -> Unit,
+  onDismiss: () -> Unit,
+) {
+  val context = LocalContext.current
+  val neo = LocalNeoColors.current
+  val isSyncedConfirmed = readyState?.isServerConfirmedSync == true
+  val syncHeadline =
+    when {
+      isSyncedConfirmed -> stringResource(R.string.sync_synced_title)
+      readyState?.syncStatus == CloudSyncStatus.SYNCING -> stringResource(R.string.sync_syncing)
+      readyState?.syncStatus == CloudSyncStatus.PENDING_WRITES -> stringResource(R.string.sync_pending)
+      readyState?.syncStatus == CloudSyncStatus.OFFLINE_CACHE -> stringResource(R.string.sync_offline)
+      readyState?.syncStatus == CloudSyncStatus.ERROR -> stringResource(R.string.sync_failed)
+      else -> stringResource(R.string.sync_syncing)
+    }
+  val syncTint =
+    when {
+      isSyncedConfirmed -> StatusSuccess
+      readyState?.syncStatus == CloudSyncStatus.ERROR -> StatusError
+      readyState?.syncStatus == CloudSyncStatus.SYNCING -> StatusInfo
+      else -> StatusWarning
+    }
+  val dataSourceText =
+    if (readyState != null && !readyState.isFromCache && readyState.isOnline) {
+      stringResource(R.string.sync_source_server)
+    } else {
+      stringResource(R.string.sync_source_cache_short)
+    }
+
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    containerColor = neo.neoCard,
+    shape = RoundedCornerShape(24.dp),
+    title = {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        Icon(Icons.Filled.Sync, contentDescription = null, tint = neo.accentPrimary)
+        Text(
+          text = stringResource(R.string.directory_stats_title),
+          style = MaterialTheme.typography.titleLarge,
+          color = neo.textPrimary,
+        )
+      }
+    },
+    text = {
+      Column(
+        modifier = Modifier.fillMaxWidth().testTag("directory_stats_dialog"),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+      ) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+          Column(
+            modifier =
+              Modifier.weight(1f)
+                .clip(RoundedCornerShape(14.dp))
+                .background(neo.statusInfoBg)
+                .clickable {
+                  onShowAllContacts()
+                  onDismiss()
+                }
+                .padding(12.dp),
+          ) {
+            Text(
+              text = stringResource(R.string.stat_all_contacts),
+              style = MaterialTheme.typography.labelMedium,
+              color = neo.textSecondary,
+            )
+            Text(
+              text = totalCount.toString(),
+              style = MaterialTheme.typography.titleLarge,
+              color = StatusInfo,
+              fontWeight = FontWeight.Bold,
+            )
+          }
+
+          Column(
+            modifier =
+              Modifier.weight(1f)
+                .clip(RoundedCornerShape(14.dp))
+                .background(neo.statusWarningBg)
+                .clickable {
+                  onToggleFilterMissing()
+                  onDismiss()
+                }
+                .padding(12.dp),
+          ) {
+            Text(
+              text = stringResource(R.string.stat_missing_mobile),
+              style = MaterialTheme.typography.labelMedium,
+              color = neo.textSecondary,
+            )
+            Text(
+              text = missingMobileCount.toString(),
+              style = MaterialTheme.typography.titleLarge,
+              color = StatusWarning,
+              fontWeight = FontWeight.Bold,
+            )
+          }
+        }
+
+        Column(
+          modifier =
+            Modifier.fillMaxWidth()
+              .clip(RoundedCornerShape(14.dp))
+              .background(neo.neoWell)
+              .padding(12.dp),
+          verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+          Text(
+            text = stringResource(R.string.stat_last_sync),
+            style = MaterialTheme.typography.labelMedium,
+            color = neo.textSecondary,
+          )
+          Text(
+            text = syncHeadline,
+            style = MaterialTheme.typography.titleMedium,
+            color = syncTint,
+            fontWeight = FontWeight.Bold,
+          )
+          Text(
+            text = stringResource(R.string.stats_data_source_label, dataSourceText),
+            style = MaterialTheme.typography.bodySmall,
+            color = neo.textPrimary,
+          )
+          Text(
+            text =
+              if (readyState?.isOnline == true) stringResource(R.string.stats_network_online)
+              else stringResource(R.string.stats_network_offline),
+            style = MaterialTheme.typography.bodySmall,
+            color = neo.textSecondary,
+          )
+          Text(
+            text = formatLastSuccessfulSync(context, readyState?.lastSuccessfulSyncMillis),
+            style = MaterialTheme.typography.bodySmall,
+            color = neo.textSecondary,
+          )
+          if (!readyState?.errorBanner.isNullOrBlank()) {
+            Text(
+              text = readyState!!.errorBanner!!,
+              style = MaterialTheme.typography.bodySmall,
+              color = StatusError,
+            )
+          }
+        }
+
+        OutlinedButton(
+          onClick = {
+            onToggleFilterMissing()
+            onDismiss()
+          },
+          shape = RoundedCornerShape(14.dp),
+          modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) {
+          Icon(Icons.Filled.PhoneDisabled, contentDescription = null, modifier = Modifier.size(18.dp))
+          Spacer(modifier = Modifier.width(8.dp))
+          Text(
+            if (filterMissingOnly) stringResource(R.string.show_all_contacts)
+            else stringResource(R.string.filter_missing_numbers)
+          )
+        }
+      }
+    },
+    confirmButton = {
+      TextButton(
+        onClick = onDismiss,
+        modifier = Modifier.heightIn(min = 48.dp),
+      ) {
+        Text(stringResource(R.string.action_close))
+      }
+    },
+  )
+}
+
+private fun formatLastSuccessfulSync(context: Context, timestampMillis: Long?): String {
+  if (timestampMillis == null || timestampMillis <= 0L) {
+    return LanguageManager.getString(context, R.string.sync_last_never)
+  }
+  val formatted =
+    DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(timestampMillis))
+  return LanguageManager.getString(context, R.string.sync_last_successful, formatted)
+}
 
 @Composable
 private fun CompactContactRow(
@@ -1092,7 +1176,7 @@ private fun CompactContactRow(
           if (hasNumber) contact.mobileNumber
           else stringResource(R.string.no_mobile_number),
         style = ContactRowPhoneStyle,
-        color = if (hasNumber) PoliceRoyalBlue else neo.textSecondary.copy(alpha = 0.78f),
+        color = if (hasNumber) neo.accentPrimary else neo.textSecondary.copy(alpha = 0.78f),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
       )
@@ -1139,7 +1223,7 @@ private fun CompactContactRow(
           Icon(
             imageVector = Icons.AutoMirrored.Filled.Message,
             contentDescription = stringResource(R.string.action_message),
-            tint = if (hasNumber) PoliceRoyalBlue else neo.textSecondary.copy(alpha = 0.4f),
+            tint = if (hasNumber) neo.accentPrimary else neo.textSecondary.copy(alpha = 0.4f),
             modifier = Modifier.size(15.dp),
           )
         }
@@ -1170,11 +1254,17 @@ private fun CompactContactRow(
 @Composable
 private fun ContactsBottomNavigationBar(
   isAdmin: Boolean,
+  totalCount: Int,
+  missingMobileCount: Int,
+  readyContactsState: ContactsUiState.Ready?,
+  filterMissingOnly: Boolean,
   availableUpdateBanner: GitHubReleaseInfo?,
   menuExpanded: Boolean,
   isDarkTheme: Boolean,
   currentLanguage: AppLanguage,
   onContactsTab: () -> Unit,
+  onToggleFilterMissing: () -> Unit,
+  onOpenDirectoryStats: () -> Unit,
   onOpenRegisteredUsers: () -> Unit,
   onOpenCsvImport: () -> Unit,
   onAddContact: () -> Unit,
@@ -1189,6 +1279,7 @@ private fun ContactsBottomNavigationBar(
   onLogout: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val context = LocalContext.current
   val neo = LocalNeoColors.current
   Box(
     modifier = modifier.fillMaxWidth().navigationBarsPadding(),
@@ -1277,6 +1368,85 @@ private fun ContactsBottomNavigationBar(
           )
 
           DropdownMenu(expanded = menuExpanded, onDismissRequest = onDismissMoreMenu) {
+            // Moved Directory Summary & Cloud Sync Statistics Header inside More Menu
+            val isServerSynced = readyContactsState?.isServerConfirmedSync == true
+            val syncText =
+              when {
+                isServerSynced -> stringResource(R.string.sync_synced_title)
+                readyContactsState?.syncStatus == CloudSyncStatus.SYNCING ->
+                  stringResource(R.string.sync_syncing)
+                readyContactsState?.syncStatus == CloudSyncStatus.PENDING_WRITES ->
+                  stringResource(R.string.sync_pending)
+                readyContactsState?.syncStatus == CloudSyncStatus.OFFLINE_CACHE ->
+                  stringResource(R.string.sync_offline)
+                readyContactsState?.syncStatus == CloudSyncStatus.ERROR ->
+                  stringResource(R.string.sync_failed)
+                else -> stringResource(R.string.sync_syncing)
+              }
+            val syncColor =
+              when {
+                isServerSynced -> StatusSuccess
+                readyContactsState?.syncStatus == CloudSyncStatus.ERROR -> StatusError
+                readyContactsState?.syncStatus == CloudSyncStatus.SYNCING -> StatusInfo
+                else -> StatusWarning
+              }
+
+            Column(
+              modifier =
+                Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                  .clip(RoundedCornerShape(12.dp))
+                  .background(neo.neoWell)
+                  .padding(10.dp)
+                  .testTag("more_menu_summary_section"),
+              verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+              Text(
+                text = stringResource(R.string.menu_summary_heading),
+                style = MaterialTheme.typography.labelMedium,
+                color = neo.accentPrimary,
+                fontWeight = FontWeight.Bold,
+              )
+              Text(
+                text =
+                  "${stringResource(R.string.stat_all_contacts)}: $totalCount  •  ${stringResource(R.string.stat_missing_mobile)}: $missingMobileCount",
+                style = MaterialTheme.typography.labelMedium,
+                color = neo.textPrimary,
+                fontWeight = FontWeight.SemiBold,
+              )
+              Text(
+                text = "${stringResource(R.string.stat_last_sync)}: $syncText",
+                style = MaterialTheme.typography.labelSmall,
+                color = syncColor,
+                fontWeight = FontWeight.Bold,
+              )
+              Text(
+                text = formatLastSuccessfulSync(context, readyContactsState?.lastSuccessfulSyncMillis),
+                style = MaterialTheme.typography.labelSmall,
+                color = neo.textSecondary,
+              )
+            }
+
+            DropdownMenuItem(
+              text = { Text(stringResource(R.string.menu_directory_stats)) },
+              leadingIcon = { Icon(Icons.Filled.Sync, contentDescription = null, tint = neo.accentPrimary) },
+              onClick = onOpenDirectoryStats,
+              modifier = Modifier.testTag("more_sync_stats_button"),
+            )
+            DropdownMenuItem(
+              text = {
+                Text(
+                  if (filterMissingOnly) stringResource(R.string.show_all_contacts)
+                  else "${stringResource(R.string.filter_missing_numbers)} ($missingMobileCount)"
+                )
+              },
+              leadingIcon = {
+                Icon(Icons.Filled.PhoneDisabled, contentDescription = null, tint = StatusWarning)
+              },
+              onClick = onToggleFilterMissing,
+              modifier = Modifier.testTag("more_filter_missing_button"),
+            )
+            HorizontalDivider()
+
             if (isAdmin) {
               DropdownMenuItem(
                 text = { Text(stringResource(R.string.title_admin_dashboard)) },
@@ -1286,13 +1456,18 @@ private fun ContactsBottomNavigationBar(
                 onClick = onOpenAdminPanel,
                 modifier = Modifier.testTag("admin_panel_menu_button"),
               )
-              DropdownMenuItem(
-                text = { Text(stringResource(R.string.title_updates)) },
-                leadingIcon = { Icon(Icons.Filled.SystemUpdate, contentDescription = null) },
-                onClick = onCheckUpdates,
-                modifier = Modifier.testTag("update_check_menu_button"),
-              )
             }
+            DropdownMenuItem(
+              text = { Text(stringResource(R.string.title_updates)) },
+              leadingIcon = {
+                Icon(Icons.Filled.SystemUpdate, contentDescription = null, tint = neo.accentPrimary)
+              },
+              onClick = onCheckUpdates,
+              modifier =
+                Modifier.testTag(
+                  if (isAdmin) "update_check_menu_button" else "more_update_check_menu_button"
+                ),
+            )
             DropdownMenuItem(
               text = { Text(stringResource(R.string.title_registered_users)) },
               leadingIcon = { Icon(Icons.Filled.Group, contentDescription = null) },
@@ -1363,11 +1538,11 @@ private fun ContactsBottomNavigationBar(
             .shadow(
               elevation = 14.dp,
               shape = CircleShape,
-              ambientColor = PoliceRoyalBlue.copy(alpha = 0.65f),
-              spotColor = PoliceRoyalBlue.copy(alpha = 0.65f),
+              ambientColor = neo.accentPrimary.copy(alpha = 0.65f),
+              spotColor = neo.accentPrimary.copy(alpha = 0.65f),
             )
             .clip(CircleShape)
-            .background(Brush.verticalGradient(listOf(PoliceAzure, PoliceAzureEnd)))
+            .background(Brush.verticalGradient(listOf(neo.headerGradientStart, neo.headerGradientEnd)))
             .border(3.dp, neo.neoCard, CircleShape)
             .clickable { onAddContact() }
             .testTag("add_contact_fab"),
@@ -1394,7 +1569,7 @@ private fun BottomNavItem(
   hasBadge: Boolean = false,
 ) {
   val neo = LocalNeoColors.current
-  val tint = if (isSelected) PoliceRoyalBlue else neo.textSecondary
+  val tint = if (isSelected) neo.accentPrimary else neo.textSecondary
   Column(
     modifier =
       modifier

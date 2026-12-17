@@ -10,11 +10,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.example.config.SeasonalThemePolicy
 
 @Immutable
 data class NeoExtendedColors(
   val isDark: Boolean,
+  val isFestive: Boolean = false,
   val bgTop: Color,
   val bgMid: Color,
   val bgBottom: Color,
@@ -32,11 +35,25 @@ data class NeoExtendedColors(
   val statusWarningBg: Color,
   val statusErrorBg: Color,
   val statusInfoBg: Color,
+  val accentPrimary: Color = PoliceRoyalBlue,
+  val headerGradientStart: Color = PoliceAzure,
+  val headerGradientEnd: Color = PoliceAzureEnd,
+  val festiveGold: Color = PoliceGold,
+  val festivePine: Color = FestivePine,
+  val festiveCrimson: Color = FestiveCrimson,
+  val festiveSilver: Color = FestiveSilver,
+)
+
+@Immutable
+data class FestiveUiState(
+  val isFestive: Boolean = false,
+  val animateEffects: Boolean = false,
 )
 
 private val LightNeoColors =
   NeoExtendedColors(
     isDark = false,
+    isFestive = false,
     bgTop = NeoLightBgTop,
     bgMid = NeoLightBgMid,
     bgBottom = NeoLightBgBottom,
@@ -54,11 +71,16 @@ private val LightNeoColors =
     statusWarningBg = StatusWarningBg,
     statusErrorBg = StatusErrorBg,
     statusInfoBg = StatusInfoBg,
+    accentPrimary = PoliceRoyalBlue,
+    headerGradientStart = PoliceAzure,
+    headerGradientEnd = PoliceAzureEnd,
+    festiveGold = PoliceGold,
   )
 
 private val DarkNeoColors =
   NeoExtendedColors(
     isDark = true,
+    isFestive = false,
     bgTop = NeoDarkBgTop,
     bgMid = NeoDarkBgMid,
     bgBottom = NeoDarkBgBottom,
@@ -76,9 +98,74 @@ private val DarkNeoColors =
     statusWarningBg = StatusWarningBgDark,
     statusErrorBg = StatusErrorBgDark,
     statusInfoBg = StatusInfoBgDark,
+    accentPrimary = PoliceAzure,
+    headerGradientStart = PoliceAzure,
+    headerGradientEnd = PoliceAzureEnd,
+    festiveGold = PoliceGold,
+  )
+
+private val FestiveLightNeoColors =
+  NeoExtendedColors(
+    isDark = false,
+    isFestive = true,
+    bgTop = FestiveLightBgTop,
+    bgMid = FestiveLightBgMid,
+    bgBottom = FestiveLightBgBottom,
+    neoSurface = FestiveLightSurface,
+    neoCard = FestiveLightCard,
+    neoWell = FestiveLightWell,
+    shadowDark = FestiveLightShadowDark,
+    shadowLight = FestiveLightShadowLight,
+    orbSoft = FestiveLightOrbSoft,
+    orbAccent = FestiveLightOrbAccent,
+    hairline = FestiveBorderHairline,
+    textPrimary = PoliceNavy,
+    textSecondary = Color(0xFF535D6B),
+    statusSuccessBg = StatusSuccessBg,
+    statusWarningBg = StatusWarningBg,
+    statusErrorBg = StatusErrorBg,
+    statusInfoBg = Color(0xFFECFDF5),
+    accentPrimary = FestiveCrimson,
+    headerGradientStart = FestiveCrimson,
+    headerGradientEnd = FestivePineDark,
+    festiveGold = FestiveGold,
+    festivePine = FestivePine,
+    festiveCrimson = FestiveCrimson,
+    festiveSilver = FestiveSilver,
+  )
+
+private val FestiveDarkNeoColors =
+  NeoExtendedColors(
+    isDark = true,
+    isFestive = true,
+    bgTop = FestiveDarkBgTop,
+    bgMid = FestiveDarkBgMid,
+    bgBottom = FestiveDarkBgBottom,
+    neoSurface = FestiveDarkSurface,
+    neoCard = FestiveDarkCard,
+    neoWell = FestiveDarkWell,
+    shadowDark = FestiveDarkShadowDark,
+    shadowLight = FestiveDarkShadowLight,
+    orbSoft = FestiveDarkOrbSoft,
+    orbAccent = FestiveDarkOrbAccent,
+    hairline = FestiveBorderHairlineDark,
+    textPrimary = FestiveIvory,
+    textSecondary = Color(0xFFB5C7BE),
+    statusSuccessBg = StatusSuccessBgDark,
+    statusWarningBg = StatusWarningBgDark,
+    statusErrorBg = StatusErrorBgDark,
+    statusInfoBg = Color(0xFF103528),
+    accentPrimary = FestiveGold,
+    headerGradientStart = FestiveCrimsonDeep,
+    headerGradientEnd = FestivePineDark,
+    festiveGold = FestiveGold,
+    festivePine = FestivePine,
+    festiveCrimson = FestiveCrimson,
+    festiveSilver = FestiveSilver,
   )
 
 val LocalNeoColors = staticCompositionLocalOf { LightNeoColors }
+val LocalFestiveUiState = staticCompositionLocalOf { FestiveUiState() }
 
 private val PoliceLightColorScheme =
   lightColorScheme(
@@ -134,6 +221,60 @@ private val PoliceDarkColorScheme =
     onErrorContainer = Color(0xFFFCA5A5),
   )
 
+private val FestiveLightColorScheme =
+  lightColorScheme(
+    primary = FestiveCrimson,
+    onPrimary = Color.White,
+    primaryContainer = FestiveCrimsonLight,
+    onPrimaryContainer = FestiveCrimsonDeep,
+    secondary = FestivePine,
+    onSecondary = Color.White,
+    secondaryContainer = FestivePineLight,
+    onSecondaryContainer = FestivePineDark,
+    tertiary = FestiveGold,
+    onTertiary = PoliceNavy,
+    tertiaryContainer = PoliceGoldContainer,
+    onTertiaryContainer = PoliceNavy,
+    background = FestiveLightBgMid,
+    onBackground = PoliceNavy,
+    surface = FestiveLightCard,
+    onSurface = PoliceNavy,
+    surfaceVariant = FestiveLightWell,
+    onSurfaceVariant = Color(0xFF535D6B),
+    outline = FestiveBorderHairline,
+    error = StatusError,
+    onError = Color.White,
+    errorContainer = StatusErrorBg,
+    onErrorContainer = StatusError,
+  )
+
+private val FestiveDarkColorScheme =
+  darkColorScheme(
+    primary = FestiveGold,
+    onPrimary = PoliceNavyDark,
+    primaryContainer = Color(0xFF3E1818),
+    onPrimaryContainer = FestiveIvory,
+    secondary = Color(0xFF34D399),
+    onSecondary = FestivePineDark,
+    secondaryContainer = FestiveDarkSurface,
+    onSecondaryContainer = FestiveIvory,
+    tertiary = FestiveCrimson,
+    onTertiary = Color.White,
+    tertiaryContainer = StatusWarningBgDark,
+    onTertiaryContainer = FestiveIvory,
+    background = FestiveDarkBgMid,
+    onBackground = FestiveIvory,
+    surface = FestiveDarkCard,
+    onSurface = FestiveIvory,
+    surfaceVariant = FestiveDarkWell,
+    onSurfaceVariant = Color(0xFFB5C7BE),
+    outline = FestiveBorderHairlineDark,
+    error = Color(0xFFF87171),
+    onError = Color(0xFF450A0A),
+    errorContainer = StatusErrorBgDark,
+    onErrorContainer = Color(0xFFFCA5A5),
+  )
+
 private val PoliceShapes =
   Shapes(
     small = RoundedCornerShape(10.dp),
@@ -144,12 +285,33 @@ private val PoliceShapes =
 @Composable
 fun KegalleContactsTheme(
   darkTheme: Boolean = false,
+  isFestive: Boolean = SeasonalThemePolicy.isFestiveSeasonActive(),
+  animationsEnabled: Boolean? = null,
   content: @Composable () -> Unit,
 ) {
-  val colorScheme = if (darkTheme) PoliceDarkColorScheme else PoliceLightColorScheme
-  val neoColors = if (darkTheme) DarkNeoColors else LightNeoColors
+  val context = LocalContext.current
+  val effectiveAnimations =
+    animationsEnabled ?: SeasonalThemePolicy.shouldAnimateFestiveEffects(context, isFestive)
 
-  CompositionLocalProvider(LocalNeoColors provides neoColors) {
+  val colorScheme =
+    when {
+      isFestive && darkTheme -> FestiveDarkColorScheme
+      isFestive && !darkTheme -> FestiveLightColorScheme
+      darkTheme -> PoliceDarkColorScheme
+      else -> PoliceLightColorScheme
+    }
+  val neoColors =
+    when {
+      isFestive && darkTheme -> FestiveDarkNeoColors
+      isFestive && !darkTheme -> FestiveLightNeoColors
+      darkTheme -> DarkNeoColors
+      else -> LightNeoColors
+    }
+
+  CompositionLocalProvider(
+    LocalNeoColors provides neoColors,
+    LocalFestiveUiState provides FestiveUiState(isFestive = isFestive, animateEffects = effectiveAnimations),
+  ) {
     MaterialTheme(
       colorScheme = colorScheme,
       typography = Typography,

@@ -66,11 +66,10 @@ import com.example.R
 import com.example.config.LanguageManager
 import com.example.data.AuthValidation
 import com.example.ui.components.Animated3DPoliceLogo
+import com.example.ui.components.Festive2027GreetingPill
+import com.example.ui.components.FestiveSnowfallOverlay
 import com.example.ui.components.NeoPillTextField
 import com.example.ui.theme.LocalNeoColors
-import com.example.ui.theme.PoliceAzure
-import com.example.ui.theme.PoliceAzureEnd
-import com.example.ui.theme.PoliceRoyalBlue
 import com.example.ui.theme.StatusError
 import com.example.ui.theme.StatusWarning
 import com.example.ui.theme.neoAtmosphericBackground
@@ -121,6 +120,8 @@ fun RegisterScreen(
         .windowInsetsPadding(WindowInsets.safeDrawing)
         .imePadding(),
   ) {
+    FestiveSnowfallOverlay()
+
     Column(
       modifier =
         Modifier.fillMaxSize()
@@ -160,6 +161,7 @@ fun RegisterScreen(
           logoSize = 72.dp,
           showPedestal = false,
         )
+        Festive2027GreetingPill()
 
         Text(
           text = stringResource(R.string.title_register),
@@ -327,7 +329,8 @@ fun RegisterScreen(
 
         Spacer(modifier = Modifier.height(4.dp))
 
-        val buttonGradient = Brush.horizontalGradient(listOf(PoliceAzure, PoliceAzureEnd))
+        val buttonGradient =
+          Brush.horizontalGradient(listOf(neo.headerGradientStart, neo.headerGradientEnd))
         Box(
           modifier =
             Modifier.fillMaxWidth()
@@ -335,8 +338,8 @@ fun RegisterScreen(
               .shadow(
                 elevation = 14.dp,
                 shape = RoundedCornerShape(27.dp),
-                ambientColor = PoliceRoyalBlue.copy(alpha = 0.55f),
-                spotColor = PoliceRoyalBlue.copy(alpha = 0.55f),
+                ambientColor = neo.accentPrimary.copy(alpha = 0.55f),
+                spotColor = neo.accentPrimary.copy(alpha = 0.55f),
               )
               .clip(RoundedCornerShape(27.dp))
               .background(brush = buttonGradient, alpha = if (isLoading) 0.75f else 1f)
@@ -385,7 +388,7 @@ fun RegisterScreen(
         Text(
           text = stringResource(R.string.already_have_account),
           style = MaterialTheme.typography.labelLarge,
-          color = PoliceRoyalBlue,
+          color = neo.accentPrimary,
           fontWeight = FontWeight.SemiBold,
           modifier =
             Modifier.clip(RoundedCornerShape(12.dp))

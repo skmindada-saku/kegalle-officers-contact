@@ -17,6 +17,7 @@ import com.example.model.CloudSyncStatus
 import com.example.model.ContactsUiState
 import com.example.model.CsvImportAuditSummary
 import com.example.model.OfficerContact
+import com.example.model.resolveCloudSyncStatus
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -47,6 +48,8 @@ class ContactsViewModel(
   private val appCtx = appContext?.applicationContext
   private val adminAuditPrefs =
     appCtx?.getSharedPreferences(ADMIN_AUDIT_PREFS, Context.MODE_PRIVATE)
+  private val syncPrefs =
+    appCtx?.getSharedPreferences(SYNC_PREFS, Context.MODE_PRIVATE)
 
   private fun str(resId: Int, fallback: String): String {
     return appCtx?.let { LanguageManager.getString(it, resId) } ?: fallback
@@ -76,21 +79,34 @@ class ContactsViewModel(
   private val _lastCsvImportSummary = MutableStateFlow<CsvImportAuditSummary?>(loadLastImportSummary())
   val lastCsvImportSummary: StateFlow<CsvImportAuditSummary?> = _lastCsvImportSummary.asStateFlow()
 
+  private val _lastSuccessfulSyncMillis = MutableStateFlow(loadLastSuccessfulSyncMillis())
+  private var lastReadyState: ContactsUiState.Ready? = null
+
   val contactsState: StateFlow<ContactsUiState> =
     combine(repository.observeContacts(uid), networkMonitor.isOnline) { snapshot, online ->
         val status =
-          when {
-            snapshot.hasPendingWrites -> CloudSyncStatus.PENDING_WRITES
-            !online || snapshot.isFromCache -> CloudSyncStatus.OFFLINE_CACHE
-            else -> CloudSyncStatus.SYNCED
-          }
-        ContactsUiState.Ready(
-          contacts = snapshot.contacts,
-          syncStatus = status,
-          isFromCache = snapshot.isFromCache,
-          hasPendingWrites = snapshot.hasPendingWrites,
-          isOnline = online,
-        ) as ContactsUiState
+          resolveCloudSyncStatus(
+            isOnline = online,
+            isFromCache = snapshot.isFromCache,
+            hasPendingWrites = snapshot.hasPendingWrites,
+            hasSyncError = !snapshot.syncErrorMessage.isNullOrBlank(),
+          )
+        if (status == CloudSyncStatus.SYNCED) {
+          val confirmedAt = snapshot.serverConfirmedAtMillis ?: System.currentTimeMillis()
+          saveLastSuccessfulSyncMillis(confirmedAt)
+        }
+        val ready =
+          ContactsUiState.Ready(
+            contacts = snapshot.contacts,
+            syncStatus = status,
+            isFromCache = snapshot.isFromCache,
+            hasPendingWrites = snapshot.hasPendingWrites,
+            isOnline = online,
+            lastSuccessfulSyncMillis = _lastSuccessfulSyncMillis.value,
+            errorBanner = snapshot.syncErrorMessage,
+          )
+        lastReadyState = ready
+        ready as ContactsUiState
       }
       .catch { error ->
         val firestoreException =
@@ -113,7 +129,18 @@ class ContactsViewModel(
               error.localizedMessage
                 ?: str(R.string.contacts_load_failed, "Unable to load contacts.")
           }
-        emit(ContactsUiState.Error(msg))
+        val cachedReady = lastReadyState
+        if (cachedReady != null && firestoreException?.code != FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+          emit(
+            cachedReady.copy(
+              syncStatus = CloudSyncStatus.ERROR,
+              isOnline = networkMonitor.isCurrentlyOnline(),
+              errorBanner = msg,
+            )
+          )
+        } else {
+          emit(ContactsUiState.Error(msg))
+        }
       }
       .stateIn(
         scope = viewModelScope,
@@ -334,11 +361,24 @@ class ContactsViewModel(
     )
   }
 
+  private fun saveLastSuccessfulSyncMillis(ts: Long) {
+    _lastSuccessfulSyncMillis.value = ts
+    syncPrefs?.edit()?.putLong("${KEY_LAST_SYNC_PREFIX}_$uid", ts)?.apply()
+  }
+
+  private fun loadLastSuccessfulSyncMillis(): Long? {
+    val prefs = syncPrefs ?: return null
+    val ts = prefs.getLong("${KEY_LAST_SYNC_PREFIX}_$uid", 0L)
+    return if (ts > 0L) ts else null
+  }
+
   companion object {
     private const val ADMIN_AUDIT_PREFS = "kegalle_admin_audit"
     private const val KEY_LAST_CSV_TS = "last_csv_ts"
     private const val KEY_LAST_CSV_TOTAL = "last_csv_total"
     private const val KEY_LAST_CSV_IMPORTED = "last_csv_imported"
     private const val KEY_LAST_CSV_PRESERVED = "last_csv_preserved"
+    private const val SYNC_PREFS = "kegalle_sync_state"
+    private const val KEY_LAST_SYNC_PREFIX = "last_sync_ts"
   }
 }

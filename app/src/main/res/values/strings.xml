@@ -300,4 +300,30 @@
     <string name="setup_instructions">පියවර: .env හෝ local.properties ගොනුවේ (හෝ GitHub Actions Secrets තුළ) FIREBASE_API_KEY, FIREBASE_APP_ID සහ FIREBASE_PROJECT_ID සකසා APK එක නැවත Build කරන්න.</string>
     <string name="empty_contacts">සම්බන්ධතා කිසිවක් හමු නොවීය.</string>
     <string name="loading_contacts">සම්බන්ධතා පූරණය වෙමින් පවතී…</string>
+
+    <!-- Festive 2027 Theme, Splash, Live Cloud Sync Header & More Menu Stats -->
+    <string name="festive_2027_badge">සුභ නත්තලක් • 2027</string>
+    <string name="splash_tagline">නිලධාරී සම්බන්ධතා නාමාවලිය</string>
+    <string name="status_sync_connected">සම්බන්ධයි / සමමුහුර්තයි</string>
+    <string name="sync_failed">සමමුහුර්ත කිරීම අසාර්ථකයි</string>
+    <string name="sync_source_server">Server මඟින් තහවුරුයි</string>
+    <string name="sync_source_cache_short">Cache දත්ත</string>
+    <string name="sync_last_successful">අවසන් සාර්ථක Sync: %1$s</string>
+    <string name="sync_last_never">අවසන් සාර්ථක Sync: තවම නැත</string>
+    <string name="sync_pending_short">පොරොත්තු වෙනස්කම්</string>
+    <string name="sync_tap_details">විස්තර සඳහා ඔබන්න</string>
+    <string name="menu_summary_heading">නාමාවලි සාරාංශය සහ Cloud Sync</string>
+    <string name="menu_directory_stats">සංඛ්‍යාලේඛන සහ Sync විස්තර</string>
+    <string name="directory_stats_title">නාමාවලි සහ Cloud Sync සංඛ්‍යාලේඛන</string>
+    <string name="stats_network_online">අන්තර්ජාලය: සම්බන්ධයි</string>
+    <string name="stats_network_offline">අන්තර්ජාලය: විසන්ධියි</string>
+    <string name="stats_data_source_label">දත්ත මූලාශ්‍රය: %1$s</string>
+    <string name="filter_missing_numbers">අංක රහිත පමණක් පෙන්වන්න</string>
+    <string name="show_all_contacts">සියලුම සම්බන්ධතා පෙන්වන්න</string>
+
+    <!-- Startup Update Dialog Enhancements -->
+    <string name="update_installed_version">ස්ථාපිත අනුවාදය</string>
+    <string name="update_now_button">දැන් යාවත්කාලීන කරන්න</string>
+    <string name="update_not_now_continue">දැන් නොවේ / App වෙත යන්න</string>
+    <string name="update_verification_badges">Package ID, Version Code, Signing Key සහ SHA-256 පරීක්ෂාව සක්‍රියයි</string>
 </resources>

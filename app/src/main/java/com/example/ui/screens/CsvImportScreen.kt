@@ -59,8 +59,6 @@ import com.example.csv.CsvImportProgress
 import com.example.csv.CsvParseResult
 import com.example.csv.CsvPreviewSummary
 import com.example.ui.theme.LocalNeoColors
-import com.example.ui.theme.PoliceNavy
-import com.example.ui.theme.PoliceRoyalBlue
 import com.example.ui.theme.StatusError
 import com.example.ui.theme.StatusErrorBg
 import com.example.ui.theme.StatusInfoBg
@@ -111,7 +109,7 @@ fun CsvImportScreen(
         },
         colors =
           TopAppBarDefaults.topAppBarColors(
-            containerColor = PoliceRoyalBlue,
+            containerColor = neo.headerGradientStart,
             titleContentColor = Color.White,
             navigationIconContentColor = Color.White,
           ),
@@ -164,7 +162,7 @@ fun CsvImportScreen(
             Text(
               text = stringResource(R.string.csv_format_title),
               style = MaterialTheme.typography.titleMedium,
-              color = PoliceNavy,
+              color = neo.textPrimary,
             )
             Text(
               text = stringResource(R.string.csv_format_rules),
@@ -179,7 +177,7 @@ fun CsvImportScreen(
                 )
               },
               enabled = !importProgress.isImporting && !isParsing,
-              colors = ButtonDefaults.buttonColors(containerColor = PoliceNavy),
+              colors = ButtonDefaults.buttonColors(containerColor = neo.accentPrimary),
               modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("csv_select_file_button"),
             ) {
               Icon(
@@ -274,15 +272,16 @@ private fun CsvPreviewCard(
       modifier = Modifier.padding(16.dp),
       verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+      val neo = LocalNeoColors.current
       Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
-        Icon(imageVector = Icons.Filled.Description, contentDescription = null, tint = PoliceNavy)
+        Icon(imageVector = Icons.Filled.Description, contentDescription = null, tint = neo.accentPrimary)
         Text(
           text = stringResource(R.string.csv_preview_title),
           style = MaterialTheme.typography.titleMedium,
-          color = PoliceNavy,
+          color = neo.textPrimary,
         )
       }
 
@@ -304,7 +303,7 @@ private fun CsvPreviewCard(
           horizontalArrangement = Arrangement.spacedBy(8.dp),
           verticalAlignment = Alignment.CenterVertically,
         ) {
-          Icon(imageVector = Icons.Filled.Warning, contentDescription = null, tint = PoliceNavy)
+          Icon(imageVector = Icons.Filled.Warning, contentDescription = null, tint = neo.accentPrimary)
           Text(
             text =
               stringResource(
@@ -312,7 +311,7 @@ private fun CsvPreviewCard(
                 summary.ignoredExtraColumns.joinToString(", "),
               ),
             style = MaterialTheme.typography.bodyMedium,
-            color = PoliceNavy,
+            color = neo.textPrimary,
           )
         }
       }
@@ -322,7 +321,7 @@ private fun CsvPreviewCard(
         Text(
           text = stringResource(R.string.csv_sample_records, sampleCount),
           style = MaterialTheme.typography.labelLarge,
-          color = PoliceNavy,
+          color = neo.textPrimary,
         )
         summary.validRecords.take(3).forEach { row ->
           val phoneText = row.mobileNumber.ifBlank { stringResource(R.string.csv_empty_mobile_tag) }
@@ -358,7 +357,7 @@ private fun CsvPreviewCard(
             summary.validRecords.isNotEmpty() &&
             !importProgress.isImporting &&
             !importProgress.isCompleted,
-        colors = ButtonDefaults.buttonColors(containerColor = PoliceNavy),
+        colors = ButtonDefaults.buttonColors(containerColor = neo.accentPrimary),
         modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).testTag("csv_confirm_import_button"),
       ) {
         Icon(
@@ -387,6 +386,7 @@ private fun CsvPreviewCard(
 
 @Composable
 private fun PreviewMetricRow(label: String, value: String) {
+  val neo = LocalNeoColors.current
   Row(
     modifier = Modifier.fillMaxWidth(),
     horizontalArrangement = Arrangement.SpaceBetween,
@@ -396,7 +396,7 @@ private fun PreviewMetricRow(label: String, value: String) {
     Text(
       text = value,
       style = MaterialTheme.typography.titleMedium,
-      color = PoliceNavy,
+      color = neo.textPrimary,
       fontWeight = FontWeight.Bold,
     )
   }
@@ -438,7 +438,7 @@ private fun CsvImportProgressCard(
             when {
               progress.isCompleted -> StatusSuccess
               progress.errorMessage != null -> StatusError
-              else -> PoliceNavy
+              else -> LocalNeoColors.current.accentPrimary
             },
         )
         Text(
@@ -454,7 +454,7 @@ private fun CsvImportProgressCard(
               else -> stringResource(R.string.csv_import_partial_failed)
             },
           style = MaterialTheme.typography.titleMedium,
-          color = PoliceNavy,
+          color = LocalNeoColors.current.textPrimary,
         )
       }
 

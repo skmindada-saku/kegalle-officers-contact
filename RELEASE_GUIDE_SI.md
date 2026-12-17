@@ -1,40 +1,32 @@
-# නිල GitHub Release ප්‍රකාශන මාර්ගෝපදේශය (RELEASE_GUIDE_SI.md — v1.3.0)
+# v1.4.0 පූර්ව-නිකුතු සහ ආරක්ෂක මාර්ගෝපදේශය
 
-## 1. පූර්ව පරීක්ෂාව (Pre-Release Checklist)
-1. `app/build.gradle.kts` හි `versionName = "1.3.0"` සහ `versionCode = 6` (`v1.2.1` හි `versionCode = 5` ට වඩා වැඩි) බව තහවුරු කරන්න.
-2. `GITHUB_SETUP_GUIDE_SI.md` අනුව GitHub Secrets (`FIREBASE_API_KEY`, `FIREBASE_APP_ID`, `FIREBASE_PROJECT_ID`, `SIGNING_KEY_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) සහ `GOOGLE_WEB_CLIENT_ID` සකසා ඇති බව තහවුරු කරන්න.
-3. පැරණි ගිණුම් හා උපාංග සඳහා Live Update ක්‍රියා කිරීමට **පෙර v1.2.1 සඳහා භාවිත කළ එකම Release Keystore** භාවිත කරන්න (`SHA-256: BE2751D73D809A1B9B96678E7991CE352371EF38EB823BFF37ED5054F7A2C158`). **නව Keystore එකක් සාදන්න එපා.**
-4. නව `firestore.rules` ගොනුව Firebase Console හෝ CLI මඟින් Publish කරන්න.
-5. කිසිදු `.env`, `local.properties`, `*.jks`, හෝ පෞද්ගලික CSV ගොනුවක් repository තුළ නොමැති බව `git status` මඟින් පරීක්ෂා කරන්න.
+**තත්ත්වය:** v1.4.0 Source Update Candidate — තවම GitHub වෙත ප්‍රකාශයට පත් කර නැත.
 
-## 2. Windows PowerShell මඟින් Code Upload, Build & v1.3.0 Tag Push කිරීම
+## 1. තහවුරු කළ Version සැකසුම්
 
-```powershell
-# 1. Source ZIP Extract කළ folder එකට පිවිස තත්ත්වය පරීක්ෂා කරන්න
-git status
+- පෙර නිල Release: `v1.3.0`, `versionCode = 6`
+- නව Source Candidate: `v1.4.0`, `versionCode = 7`
+- `applicationId = lk.police.kegallecontacts`
+- `namespace = com.example`
+- `minSdk = 24`, `compileSdk = 37`, `targetSdk = 37`
 
-# 2. Tests සහ Release Build පරීක්ෂා කිරීම (විකල්ප Local Build)
-.\gradlew.bat :app:testDebugUnitTest --no-daemon
+## 2. අනිවාර්ය පූර්ව-නිකුතු පරීක්ෂාව
 
-# 3. වෙනස්කම් main branch වෙත Commit & Push කරන්න
-git add .
-git commit -m "Release v1.3.0: Sinhala/English localization, auth loop fix, consent directory & hardened auto-updater"
-git push origin main
+1. `tools/Prepare-v1.4.0-Validation.ps1` මඟින් වෙනම වැඩපිටපතක unit tests සහ Debug APK build කරන්න.
+2. Debug APK එක Android 7/API 24 උපාංගයක සහ නව Android 17/API 37 උපාංගයක පරීක්ෂා කරන්න. අතරමැදි Android අනුවාද සහ විවිධ තිර ප්‍රමාණ හැකි පමණ පරීක්ෂා කරන්න.
+3. Sinhala / English, Login, Admin / USER permissions, contacts, search, More menu, Live Cloud Sync සහ non-blocking update dialog පරීක්ෂා කරන්න.
+4. Firebase Auth සහ Firestore live behavior සැබෑ පරීක්ෂණ ගිණුමකින් පරීක්ෂා කරන්න. Production දත්ත වෙනස් නොකරන්න.
+5. Release APK එක නිපදවීමේදී දැනටමත් භාවිත වන production signing certificate එකම තහවුරු කරන්න. අපේක්ෂිත SHA-256: `BE2751D73D809A1B9B96678E7991CE352371EF38EB823BFF37ED5054F7A2C158`.
+6. GitHub Actions මඟින් tests, signed APK, signature verification සහ SHA-256 checksum සියල්ල සාර්ථක බව තහවුරු කරන්න.
 
-# 4. v1.3.0 Tag නිර්මාණය කර GitHub Actions Release ආරම්භ කරන්න
-git tag v1.3.0
-git push origin v1.3.0
-```
+## 3. Release ආරක්ෂාව
 
-## 3. GitHub Actions Workflow පියවර (`.github/workflows/release.yml`)
-`v1.3.0` tag එක Push කළ පසු ස්වයංක්‍රීයව:
-1. Git Tag (`v1.3.0`) සහ Gradle `versionName` (`1.3.0`) ගැළපේදැයි හා `versionCode` (`6 > 5`) වැඩි වී ඇත්දැයි පරීක්ෂා කරයි.
-2. JDK 17 + Android SDK 36 සකසා `:app:testDebugUnitTest` සියලු Unit සහ Robolectric පරීක්ෂණ ක්‍රියාත්මක කරයි.
-3. Secrets භාවිතයෙන් Signed Release APK (`kegalle-police-contacts-v1.3.0.apk`) නිපදවා `apksigner verify` කරයි.
-4. `sha256sum` මඟින් `kegalle-police-contacts-v1.3.0.apk.sha256` නිපදවයි.
-5. තාවකාලික Keystore ගොනුව Runner වෙතින් මකා දමයි.
-6. Signed APK සහ `.sha256` Checksum ගොනුව සමඟ Public GitHub Release ප්‍රකාශයට පත් කරයි (`make_latest: true`).
+- **නව keystore එකක් සාදන්න එපා.** දැනට තිබෙන production release keystore එක වෙනස් කිරීම, මකා දැමීම හෝ ප්‍රතිස්ථාපනය කිරීම නොකරන්න.
+- `.env`, `local.properties`, `google-services.json`, `.jks`, `.keystore`, මුරපද සහ tokens ZIP හෝ Git commit එකට ඇතුළත් නොකරන්න.
+- `firestore.rules` මෙම v1.4.0 වෙනස්කම්වලදී වෙනස් කර නැත. Firebase Rules deploy කිරීම වෙනම සමාලෝචනයක් සහ පැහැදිලි අනුමැතියක් නොමැතිව නොකරන්න.
+- `tools/Publish-GitHub-Release.ps1` Git commit/push සහ version tag push කරයි. එය Debug පරීක්ෂාව සඳහා නොවේ; පැහැදිලි අනුමැතිය ලැබෙන තුරු ධාවනය නොකරන්න.
+- Validation script එක GitHub push, tag, release හෝ Firebase deploy කිසිවක් සිදු නොකරයි.
 
-## 4. Public Release ආරක්ෂණ සටහන
-- **වැදගත්:** GitHub Public Release එකක ඇති APK ගොනුව ඕනෑම අයෙකුට Download කළ හැකිය. එබැවින් කිසිදු Admin password, private keystore, හෝ officer CSV දත්තයක් APK තුළ අඩංගු නොවේ.
-- v1.2.1 උපාංග වෙත Auto Update ලබා දෙන විට App එක **Package Name (`lk.police.kegallecontacts`)**, **Higher `versionCode` (`6 > 5`)**, **Signing Certificate SHA-256**, සහ **APK `.sha256` Checksum** අනිවාර්යයෙන් සත්‍යාපනය කරයි.
+## 4. GitHub Release
+
+පරීක්ෂණ, උපාංග සත්‍යාපනය සහ signing certificate තහවුරු කිරීමෙන් පසුව පමණක්, පරිශීලක අනුමැතියෙන් GitHub Release ක්‍රියාවලිය වෙනම ආරම්භ කරන්න. GitHub Actions workflow එක `v*` tag push එකකින් ක්‍රියාත්මක වන බැවින්, tag එකක් සෑදීම Release එකක් ප්‍රකාශයට පත් කළ හැකි ක්‍රියාවකි.

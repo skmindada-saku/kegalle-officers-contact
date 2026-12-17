@@ -36,14 +36,14 @@ fun quoteForBuildConfig(value: String): String {
 
 android {
   namespace = "com.example"
-  compileSdk { version = release(36) { minorApiLevel = 1 } }
+  compileSdk = 37
 
   defaultConfig {
     applicationId = "lk.police.kegallecontacts"
     minSdk = 24
-    targetSdk = 36
-    versionCode = 6
-    versionName = "1.3.0"
+    targetSdk = 37
+    versionCode = 7
+    versionName = "1.4.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

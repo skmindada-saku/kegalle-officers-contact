@@ -1,6 +1,18 @@
-# Kegalle Police Officer's Contact App (v1.3.0)
+# Kegalle Police Officer's Contact App (v1.4.0 Update Candidate)
 
 කෑගල්ල පොලිස් කොට්ඨාසයේ නිලධාරීන්ගේ දුරකථන සම්බන්ධතා නාමාවලිය සඳහා නිර්මාණය කරන ලද ආරක්ෂිත Android යෙදුම (Jetpack Compose + Firebase Auth + Cloud Firestore + GitHub Live APK Update).
+
+## v1.4.0 නත්තල් සහ 2027 නව අවුරුදු Update එක
+
+- Version: `1.4.0` (`versionCode = 7`) — **තවම නිල වශයෙන් නිකුත් කර නැත**.
+- Android: `minSdk = 24`, `compileSdk = 37`, `targetSdk = 37` (Android 17 API).
+- Seasonal Christmas / New Year 2027 theme, මෘදු snowfall සහ reduced-motion / battery-saver සලකා බලන animation.
+- Seasonal adaptive, round සහ monochrome launcher resources සහ splash screen.
+- Total, No Phone සහ sync සංඛ්‍යාලේඛන More මෙනුවට ගෙනයාම.
+- Firestore cache, pending writes සහ server-confirmed sync වෙන්කර පෙන්වන Live Cloud Sync header.
+- ආරම්භයේදී non-blocking GitHub update check; Update Now සහ Not Now / Continue to App තේරීම්.
+
+මෙය Source Update Candidate එකක් පමණි. Windows Gradle Build, API 37 පරීක්ෂණ සහ සැබෑ දුරකථන පරීක්ෂණ අවසන් වනතුරු Release එකක් ලෙස බෙදා නොහරින්න.
 
 ## v1.3.0 ප්‍රධාන විශේෂාංග
 
@@ -24,7 +36,7 @@
 ## පද්ධති අවශ්‍යතා සහ Configuration
 
 - Android `applicationId`: `lk.police.kegallecontacts` (`namespace = "com.example"`)
-- Version: `1.3.0` (`versionCode = 6`)
+- Version: `1.4.0` (`versionCode = 7`)
 - Firebase Project ID: `kegalle-police-contacts` (Location: `asia-south1`, Spark Plan)
 - Release Certificate SHA-256: `BE2751D73D809A1B9B96678E7991CE352371EF38EB823BFF37ED5054F7A2C158`
 - GitHub Repository: `https://github.com/skmindada-saku/kegalle-officers-contact`
@@ -38,7 +50,7 @@
 - `GITHUB_SETUP_GUIDE_SI.md` — GitHub Repository, Secrets & Variables සැකසීම
 - `UPLOAD_TO_GITHUB_SI.md` — Source Code GitHub වෙත Push කරන පියවර
 - `APK_BUILD_GUIDE_SI.md` — Local/Windows Debug & Release APK Build
-- `RELEASE_GUIDE_SI.md` — v1.3.0 නිල GitHub Release ප්‍රකාශනය (PowerShell commands ඇතුළත්)
+- `RELEASE_GUIDE_SI.md` — v1.4.0 පූර්ව-නිකුතු ආරක්ෂක පරීක්ෂාව (PowerShell commands ඇතුළත්)
 - `SECURITY_AND_PRIVACY_SI.md` — ආරක්ෂාව, UID Privacy සහ Consent-Based Directory පෞද්ගලිකත්ව සටහන
 - `TEST_REPORT_SI.md` — Automated Tests සහ Build සත්‍යාපන වාර්තාව
 - `TROUBLESHOOTING_SI.md` — ගැටළු නිරාකරණය

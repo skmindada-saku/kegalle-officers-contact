@@ -84,12 +84,11 @@ import com.example.data.AuthValidation
 import com.example.data.GitHubReleaseInfo
 import com.example.data.PhoneOtpCapability
 import com.example.ui.components.Animated3DPoliceLogo
+import com.example.ui.components.Festive2027GreetingPill
+import com.example.ui.components.FestiveSnowfallOverlay
 import com.example.ui.components.GoogleSignInCapsuleButton
 import com.example.ui.components.NeoPillTextField
 import com.example.ui.theme.LocalNeoColors
-import com.example.ui.theme.PoliceAzure
-import com.example.ui.theme.PoliceAzureEnd
-import com.example.ui.theme.PoliceRoyalBlue
 import com.example.ui.theme.StatusError
 import com.example.ui.theme.StatusSuccess
 import com.example.ui.theme.StatusWarning
@@ -136,6 +135,8 @@ fun LoginScreen(
         .windowInsetsPadding(WindowInsets.safeDrawing)
         .imePadding(),
   ) {
+    FestiveSnowfallOverlay()
+
     Column(
       modifier =
         Modifier.fillMaxSize()
@@ -162,7 +163,7 @@ fun LoginScreen(
             Text(
               text = stringResource(R.string.update_banner_chip, availableUpdateBanner.versionName),
               style = MaterialTheme.typography.labelMedium,
-              color = PoliceRoyalBlue,
+              color = neo.accentPrimary,
               fontWeight = FontWeight.Bold,
             )
           }
@@ -187,7 +188,7 @@ fun LoginScreen(
             Icon(
               imageVector = Icons.Filled.Language,
               contentDescription = stringResource(R.string.language_switch_description),
-              tint = PoliceRoyalBlue,
+              tint = neo.accentPrimary,
               modifier = Modifier.size(18.dp),
             )
             Text(
@@ -230,6 +231,7 @@ fun LoginScreen(
           logoSize = 86.dp,
           showPedestal = true,
         )
+        Festive2027GreetingPill()
 
         Column(
           horizontalAlignment = Alignment.CenterHorizontally,
@@ -415,7 +417,7 @@ fun LoginScreen(
           Text(
             text = stringResource(R.string.action_forgot_password),
             style = MaterialTheme.typography.labelLarge,
-            color = PoliceRoyalBlue,
+            color = neo.accentPrimary,
             fontWeight = FontWeight.SemiBold,
             modifier =
               Modifier.clip(RoundedCornerShape(10.dp))
@@ -436,7 +438,8 @@ fun LoginScreen(
           )
         }
 
-        val buttonGradient = Brush.horizontalGradient(listOf(PoliceAzure, PoliceAzureEnd))
+        val buttonGradient =
+          Brush.horizontalGradient(listOf(neo.headerGradientStart, neo.headerGradientEnd))
         Box(
           modifier =
             Modifier.fillMaxWidth()
@@ -444,8 +447,8 @@ fun LoginScreen(
               .shadow(
                 elevation = 14.dp,
                 shape = RoundedCornerShape(27.dp),
-                ambientColor = PoliceRoyalBlue.copy(alpha = 0.55f),
-                spotColor = PoliceRoyalBlue.copy(alpha = 0.55f),
+                ambientColor = neo.accentPrimary.copy(alpha = 0.55f),
+                spotColor = neo.accentPrimary.copy(alpha = 0.55f),
               )
               .clip(RoundedCornerShape(27.dp))
               .background(
@@ -503,19 +506,19 @@ fun LoginScreen(
           },
           enabled = !isLoading,
           shape = RoundedCornerShape(24.dp),
-          border = BorderStroke(1.2.dp, PoliceRoyalBlue.copy(alpha = 0.55f)),
+          border = BorderStroke(1.2.dp, neo.accentPrimary.copy(alpha = 0.55f)),
           modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).testTag("create_account_button"),
         ) {
           Icon(
             imageVector = Icons.Filled.PersonAdd,
             contentDescription = null,
-            tint = PoliceRoyalBlue,
+            tint = neo.accentPrimary,
             modifier = Modifier.size(18.dp),
           )
           Spacer(modifier = Modifier.width(8.dp))
           Text(
             text = stringResource(R.string.action_create_account),
-            color = PoliceRoyalBlue,
+            color = neo.accentPrimary,
             fontWeight = FontWeight.SemiBold,
           )
         }
@@ -559,7 +562,7 @@ fun LoginScreen(
             Icon(
               imageVector = Icons.Filled.SystemUpdate,
               contentDescription = null,
-              tint = PoliceRoyalBlue,
+              tint = neo.accentPrimary,
               modifier = Modifier.size(16.dp),
             )
             Text(
@@ -675,7 +678,7 @@ private fun ForgotPasswordDialog(
             OutlinedTextFieldDefaults.colors(
               focusedContainerColor = neo.neoWell,
               unfocusedContainerColor = neo.neoWell,
-              focusedBorderColor = PoliceRoyalBlue,
+              focusedBorderColor = neo.accentPrimary,
               unfocusedBorderColor = neo.hairline,
             ),
           keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
@@ -700,7 +703,7 @@ private fun ForgotPasswordDialog(
             onSubmit(resetEmail.trim())
           }
         },
-        colors = ButtonDefaults.buttonColors(containerColor = PoliceRoyalBlue),
+        colors = ButtonDefaults.buttonColors(containerColor = neo.accentPrimary),
         shape = RoundedCornerShape(14.dp),
         modifier = Modifier.heightIn(min = 48.dp).testTag("forgot_password_submit_button"),
       ) {

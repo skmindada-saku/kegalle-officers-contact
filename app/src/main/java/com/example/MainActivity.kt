@@ -6,12 +6,20 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -26,8 +34,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -47,6 +59,8 @@ import com.example.data.PublicDirectoryRepository
 import com.example.model.AuthState
 import com.example.model.ContactsUiState
 import com.example.ui.components.Animated3DPoliceLogo
+import com.example.ui.components.Festive2027GreetingPill
+import com.example.ui.components.FestiveSnowfallOverlay
 import com.example.ui.screens.AdminDashboardDialog
 import com.example.ui.screens.ContactFormDialog
 import com.example.ui.screens.ContactsDirectoryScreen
@@ -59,7 +73,7 @@ import com.example.ui.screens.RegisteredUsersScreen
 import com.example.ui.screens.SetupRequiredScreen
 import com.example.ui.screens.UpdateDialog
 import com.example.ui.theme.KegalleContactsTheme
-import com.example.ui.theme.PoliceRoyalBlue
+import com.example.ui.theme.LocalNeoColors
 import com.example.ui.theme.neoAtmosphericBackground
 import com.example.ui.viewmodel.ContactsViewModel
 import com.example.ui.viewmodel.MainViewModel
@@ -172,7 +186,14 @@ private fun KegalleContactsRoot(
   val availableUpdateBanner by mainViewModel.availableUpdateBanner.collectAsStateWithLifecycle()
 
   var showingRegisterScreen by rememberSaveable { mutableStateOf(false) }
+  var showLaunchSplash by rememberSaveable { mutableStateOf(true) }
 
+  LaunchedEffect(Unit) {
+    delay(750L)
+    showLaunchSplash = false
+  }
+
+  Box(modifier = Modifier.fillMaxSize()) {
   when (val state = authState) {
     is AuthState.SetupRequired -> {
       SetupRequiredScreen(
@@ -182,26 +203,7 @@ private fun KegalleContactsRoot(
       )
     }
     is AuthState.CheckingSession -> {
-      Box(
-        modifier = Modifier.fillMaxSize().neoAtmosphericBackground(),
-        contentAlignment = Alignment.Center,
-      ) {
-        Column(
-          horizontalAlignment = Alignment.CenterHorizontally,
-          verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-          Animated3DPoliceLogo(
-            contentDescription = stringResource(R.string.app_full_title),
-            logoSize = 112.dp,
-            showPedestal = true,
-          )
-          CircularProgressIndicator(
-            color = PoliceRoyalBlue,
-            modifier = Modifier.size(28.dp),
-            strokeWidth = 2.5.dp,
-          )
-        }
-      }
+      KegalleSplashScreen()
     }
     is AuthState.Unauthenticated -> {
       if (showingRegisterScreen) {
@@ -451,6 +453,14 @@ private fun KegalleContactsRoot(
     }
   }
 
+  AnimatedVisibility(
+    visible = showLaunchSplash && authState !is AuthState.CheckingSession && authState !is AuthState.SetupRequired,
+    enter = fadeIn(),
+    exit = fadeOut(),
+  ) {
+    KegalleSplashScreen()
+  }
+
   UpdateDialog(
     state = updateState,
     onDismiss = mainViewModel::dismissUpdateDialog,
@@ -480,4 +490,49 @@ private fun KegalleContactsRoot(
       }
     },
   )
+  }
+}
+
+@Composable
+fun KegalleSplashScreen() {
+  val neo = LocalNeoColors.current
+  Box(
+    modifier = Modifier.fillMaxSize().neoAtmosphericBackground().testTag("app_splash_screen"),
+    contentAlignment = Alignment.Center,
+  ) {
+    FestiveSnowfallOverlay()
+
+    Column(
+      modifier = Modifier.padding(horizontal = 32.dp),
+      horizontalAlignment = Alignment.CenterHorizontally,
+      verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      Animated3DPoliceLogo(
+        contentDescription = stringResource(R.string.app_full_title),
+        logoSize = 118.dp,
+        showPedestal = true,
+      )
+      Festive2027GreetingPill()
+      Spacer(modifier = Modifier.height(2.dp))
+      Text(
+        text = stringResource(R.string.app_full_title),
+        style = MaterialTheme.typography.titleLarge,
+        color = neo.textPrimary,
+        fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.Center,
+      )
+      Text(
+        text = stringResource(R.string.splash_tagline),
+        style = MaterialTheme.typography.bodyMedium,
+        color = neo.textSecondary,
+        textAlign = TextAlign.Center,
+      )
+      Spacer(modifier = Modifier.height(4.dp))
+      CircularProgressIndicator(
+        color = neo.accentPrimary,
+        modifier = Modifier.size(26.dp),
+        strokeWidth = 2.5.dp,
+      )
+    }
+  }
 }

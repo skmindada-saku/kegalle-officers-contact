@@ -40,8 +40,9 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.config.AppConfig
 import com.example.ui.components.Animated3DPoliceLogo
+import com.example.ui.components.Festive2027GreetingPill
+import com.example.ui.components.FestiveSnowfallOverlay
 import com.example.ui.theme.LocalNeoColors
-import com.example.ui.theme.PoliceRoyalBlue
 import com.example.ui.theme.StatusWarning
 import com.example.ui.theme.neoAtmosphericBackground
 import com.example.ui.theme.neoSurface
@@ -57,14 +58,16 @@ fun SetupRequiredScreen(
     modifier =
       Modifier.fillMaxSize()
         .neoAtmosphericBackground()
-        .windowInsetsPadding(WindowInsets.safeDrawing)
-        .padding(16.dp),
+        .windowInsetsPadding(WindowInsets.safeDrawing),
     contentAlignment = Alignment.Center,
   ) {
+    FestiveSnowfallOverlay()
+
     Column(
       modifier =
         Modifier.fillMaxWidth()
           .widthIn(max = 560.dp)
+          .padding(16.dp)
           .verticalScroll(rememberScrollState()),
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -74,6 +77,7 @@ fun SetupRequiredScreen(
         logoSize = 104.dp,
         showPedestal = true,
       )
+      Festive2027GreetingPill()
 
       Text(
         text = stringResource(R.string.app_full_title),
@@ -122,7 +126,7 @@ fun SetupRequiredScreen(
           Text(
             text = stringResource(R.string.setup_missing_keys_label),
             style = MaterialTheme.typography.labelLarge,
-            color = PoliceRoyalBlue,
+            color = neo.accentPrimary,
           )
           Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             missingKeys.forEach { key ->
@@ -133,7 +137,7 @@ fun SetupRequiredScreen(
                 Icon(
                   imageVector = Icons.Filled.Build,
                   contentDescription = null,
-                  tint = PoliceRoyalBlue,
+                  tint = neo.accentPrimary,
                   modifier = Modifier.size(16.dp),
                 )
                 Text(

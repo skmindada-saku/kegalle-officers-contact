@@ -27,8 +27,8 @@ class FirebaseConfigAndManifestTest {
   @Test
   fun `applicationId and version match required identity`() {
     assertEquals("lk.police.kegallecontacts", BuildConfig.APPLICATION_ID)
-    assertEquals("1.3.0", BuildConfig.VERSION_NAME)
-    assertEquals(6, BuildConfig.VERSION_CODE)
+    assertEquals("1.4.0", BuildConfig.VERSION_NAME)
+    assertEquals(7, BuildConfig.VERSION_CODE)
     assertEquals("skmindada-saku", AppConfig.githubOwner)
     assertEquals("kegalle-officers-contact", AppConfig.githubRepo)
   }

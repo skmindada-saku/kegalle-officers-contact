@@ -22,6 +22,8 @@ data class ContactsSnapshot(
   val contacts: List<OfficerContact>,
   val isFromCache: Boolean,
   val hasPendingWrites: Boolean,
+  val serverConfirmedAtMillis: Long? = null,
+  val syncErrorMessage: String? = null,
 )
 
 data class PreparedImportPlan(
@@ -44,10 +46,22 @@ class ContactsRepository(
   fun observeContacts(uid: String): Flow<ContactsSnapshot> {
     require(uid.isNotBlank()) { "Authenticated UID is required to observe contacts." }
     return callbackFlow {
+      var lastEmitted: ContactsSnapshot? = null
       val registration =
         officersCollection.addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
           if (error != null) {
-            close(error)
+            val existing = lastEmitted
+            if (existing != null && error.code != FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+              trySend(
+                existing.copy(
+                  isFromCache = true,
+                  syncErrorMessage = mapFirestoreError(error),
+                )
+              )
+              close()
+            } else {
+              close(error)
+            }
             return@addSnapshotListener
           }
           if (snapshot != null) {
@@ -57,13 +71,20 @@ class ContactsRepository(
                   doc.toObject(OfficerContact::class.java)?.copy(id = doc.id)
                 }
                 .sortedBy { it.displayName.lowercase(Locale.ROOT) }
-            trySend(
+            val isFromCache = snapshot.metadata.isFromCache
+            val hasPendingWrites = snapshot.metadata.hasPendingWrites()
+            val confirmedAt =
+              if (!isFromCache && !hasPendingWrites) System.currentTimeMillis() else null
+            val emitted =
               ContactsSnapshot(
                 contacts = items,
-                isFromCache = snapshot.metadata.isFromCache,
-                hasPendingWrites = snapshot.metadata.hasPendingWrites(),
+                isFromCache = isFromCache,
+                hasPendingWrites = hasPendingWrites,
+                serverConfirmedAtMillis = confirmedAt,
+                syncErrorMessage = null,
               )
-            )
+            lastEmitted = emitted
+            trySend(emitted)
           }
         }
       awaitClose { registration.remove() }

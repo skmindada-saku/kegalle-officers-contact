@@ -33,7 +33,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.theme.LocalNeoColors
-import com.example.ui.theme.PoliceRoyalBlue
 import com.example.ui.viewmodel.ContactFormState
 
 @Composable
@@ -78,7 +77,7 @@ fun ContactFormDialog(
             OutlinedTextFieldDefaults.colors(
               focusedContainerColor = neo.neoWell,
               unfocusedContainerColor = neo.neoWell,
-              focusedBorderColor = PoliceRoyalBlue,
+              focusedBorderColor = neo.accentPrimary,
               unfocusedBorderColor = neo.hairline,
             ),
           keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
@@ -97,7 +96,7 @@ fun ContactFormDialog(
             OutlinedTextFieldDefaults.colors(
               focusedContainerColor = neo.neoWell,
               unfocusedContainerColor = neo.neoWell,
-              focusedBorderColor = PoliceRoyalBlue,
+              focusedBorderColor = neo.accentPrimary,
               unfocusedBorderColor = neo.hairline,
             ),
           keyboardOptions =
@@ -121,7 +120,7 @@ fun ContactFormDialog(
       Button(
         onClick = { onSave(displayName, mobileNumber) },
         enabled = !state.isSaving,
-        colors = ButtonDefaults.buttonColors(containerColor = PoliceRoyalBlue),
+        colors = ButtonDefaults.buttonColors(containerColor = neo.accentPrimary),
         shape = RoundedCornerShape(14.dp),
         modifier = Modifier.heightIn(min = 48.dp).testTag("save_contact_button"),
       ) {

@@ -69,7 +69,6 @@ import com.example.model.AuthProviderType
 import com.example.model.CsvImportAuditSummary
 import com.example.model.UserRole
 import com.example.ui.theme.LocalNeoColors
-import com.example.ui.theme.PoliceRoyalBlue
 import com.example.ui.theme.StatusError
 import com.example.ui.theme.StatusInfo
 import com.example.ui.theme.StatusSuccess
@@ -109,7 +108,7 @@ fun ProfileDialog(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
       ) {
-        Icon(Icons.Filled.Person, contentDescription = null, tint = PoliceRoyalBlue)
+        Icon(Icons.Filled.Person, contentDescription = null, tint = neo.accentPrimary)
         Text(
           text = stringResource(R.string.title_profile),
           style = MaterialTheme.typography.titleLarge,
@@ -142,7 +141,7 @@ fun ProfileDialog(
               if (role == UserRole.ADMIN) stringResource(R.string.role_admin)
               else stringResource(R.string.role_user),
             style = MaterialTheme.typography.labelLarge,
-            color = if (role == UserRole.ADMIN) StatusSuccess else PoliceRoyalBlue,
+            color = if (role == UserRole.ADMIN) StatusSuccess else neo.accentPrimary,
             fontWeight = FontWeight.Bold,
             modifier =
               Modifier.clip(RoundedCornerShape(10.dp))
@@ -202,7 +201,7 @@ fun ProfileDialog(
               Icon(
                 Icons.Filled.ContentCopy,
                 contentDescription = stringResource(R.string.action_copy),
-                tint = PoliceRoyalBlue,
+                tint = neo.accentPrimary,
                 modifier = Modifier.size(18.dp),
               )
             }
@@ -223,7 +222,7 @@ fun ProfileDialog(
             OutlinedTextFieldDefaults.colors(
               focusedContainerColor = neo.neoWell,
               unfocusedContainerColor = neo.neoWell,
-              focusedBorderColor = PoliceRoyalBlue,
+              focusedBorderColor = neo.accentPrimary,
               unfocusedBorderColor = neo.hairline,
             ),
           keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
@@ -245,7 +244,7 @@ fun ProfileDialog(
             OutlinedTextFieldDefaults.colors(
               focusedContainerColor = neo.neoWell,
               unfocusedContainerColor = neo.neoWell,
-              focusedBorderColor = PoliceRoyalBlue,
+              focusedBorderColor = neo.accentPrimary,
               unfocusedBorderColor = neo.hairline,
             ),
           keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done),
@@ -310,7 +309,7 @@ fun ProfileDialog(
             Icon(
               imageVector = Icons.Filled.Language,
               contentDescription = null,
-              tint = PoliceRoyalBlue,
+              tint = neo.accentPrimary,
               modifier = Modifier.size(18.dp),
             )
             Text(
@@ -363,7 +362,7 @@ fun ProfileDialog(
           }
         },
         enabled = !isSaving,
-        colors = ButtonDefaults.buttonColors(containerColor = PoliceRoyalBlue),
+        colors = ButtonDefaults.buttonColors(containerColor = neo.accentPrimary),
         shape = RoundedCornerShape(14.dp),
         modifier = Modifier.heightIn(min = 48.dp).testTag("profile_save_button"),
       ) {
@@ -403,10 +402,10 @@ private fun LanguageChip(
       modifier
         .heightIn(min = 48.dp)
         .clip(RoundedCornerShape(12.dp))
-        .background(if (selected) PoliceRoyalBlue else neo.neoCard)
+        .background(if (selected) neo.accentPrimary else neo.neoCard)
         .border(
           width = 1.dp,
-          color = if (selected) PoliceRoyalBlue else neo.hairline,
+          color = if (selected) neo.accentPrimary else neo.hairline,
           shape = RoundedCornerShape(12.dp),
         )
         .clickable { onClick() }
@@ -487,7 +486,7 @@ fun AdminDashboardDialog(
             Text(
               text = registeredUsersCount?.toString() ?: "—",
               style = MaterialTheme.typography.titleLarge,
-              color = PoliceRoyalBlue,
+              color = neo.accentPrimary,
               fontWeight = FontWeight.Bold,
             )
           }
@@ -533,7 +532,7 @@ fun AdminDashboardDialog(
             onDismiss()
             onAddContact()
           },
-          colors = ButtonDefaults.buttonColors(containerColor = PoliceRoyalBlue),
+          colors = ButtonDefaults.buttonColors(containerColor = neo.accentPrimary),
           shape = RoundedCornerShape(14.dp),
           modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("admin_add_contact_action"),
         ) {

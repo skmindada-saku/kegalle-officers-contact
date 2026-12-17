@@ -46,8 +46,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.components.Animated3DPoliceLogo
+import com.example.ui.components.Festive2027GreetingPill
+import com.example.ui.components.FestiveSnowfallOverlay
 import com.example.ui.theme.LocalNeoColors
-import com.example.ui.theme.PoliceRoyalBlue
 import com.example.ui.theme.StatusError
 import com.example.ui.theme.StatusInfo
 import com.example.ui.theme.StatusSuccess
@@ -72,14 +73,16 @@ fun EmailVerificationScreen(
     modifier =
       Modifier.fillMaxSize()
         .neoAtmosphericBackground()
-        .windowInsetsPadding(WindowInsets.safeDrawing)
-        .padding(20.dp),
+        .windowInsetsPadding(WindowInsets.safeDrawing),
     contentAlignment = Alignment.Center,
   ) {
+    FestiveSnowfallOverlay()
+
     Column(
       modifier =
         Modifier.fillMaxWidth()
           .widthIn(max = 460.dp)
+          .padding(20.dp)
           .verticalScroll(rememberScrollState()),
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -89,6 +92,7 @@ fun EmailVerificationScreen(
         logoSize = 86.dp,
         showPedestal = true,
       )
+      Festive2027GreetingPill()
 
       Column(
         modifier =
@@ -102,7 +106,7 @@ fun EmailVerificationScreen(
         Icon(
           imageVector = Icons.Filled.MarkEmailRead,
           contentDescription = null,
-          tint = PoliceRoyalBlue,
+          tint = neo.accentPrimary,
           modifier = Modifier.size(44.dp),
         )
 
@@ -118,7 +122,7 @@ fun EmailVerificationScreen(
           Text(
             text = displayName,
             style = MaterialTheme.typography.titleMedium,
-            color = PoliceRoyalBlue,
+            color = neo.accentPrimary,
             fontWeight = FontWeight.SemiBold,
           )
         }
@@ -153,7 +157,7 @@ fun EmailVerificationScreen(
         Button(
           onClick = onCheckVerified,
           enabled = !isBusy,
-          colors = ButtonDefaults.buttonColors(containerColor = PoliceRoyalBlue),
+          colors = ButtonDefaults.buttonColors(containerColor = neo.accentPrimary),
           shape = RoundedCornerShape(16.dp),
           modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("check_verified_button"),
         ) {

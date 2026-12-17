@@ -68,12 +68,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.model.PublicDirectoryUser
+import com.example.ui.components.FestiveSnowfallOverlay
 import com.example.ui.theme.ContactRowNameStyle
 import com.example.ui.theme.ContactRowPhoneStyle
 import com.example.ui.theme.LocalNeoColors
-import com.example.ui.theme.PoliceAzure
-import com.example.ui.theme.PoliceAzureEnd
-import com.example.ui.theme.PoliceRoyalBlue
 import com.example.ui.theme.StatusError
 import com.example.ui.theme.StatusSuccess
 import com.example.ui.theme.neoSurface
@@ -102,17 +100,21 @@ fun RegisteredUsersScreen(
     Column(
       modifier = Modifier.fillMaxSize().padding(innerPadding).background(neo.bgMid),
     ) {
-      // Curved Azure Blue Header matching ContactsDirectoryScreen
+      // Curved Theme Header matching ContactsDirectoryScreen
       Box(
         modifier =
           Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
-            .background(Brush.verticalGradient(listOf(PoliceAzure, PoliceAzureEnd)))
+            .background(Brush.verticalGradient(listOf(neo.headerGradientStart, neo.headerGradientEnd)))
             .statusBarsPadding()
             .windowInsetsPadding(WindowInsets.displayCutout)
             .padding(top = 10.dp, bottom = 14.dp),
         contentAlignment = Alignment.TopCenter,
       ) {
+        FestiveSnowfallOverlay(
+          onHeaderBackground = true,
+          modifier = Modifier.matchParentSize(),
+        )
         Column(
           modifier = Modifier.fillMaxWidth().widthIn(max = 680.dp).padding(horizontal = 16.dp),
           verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -238,7 +240,7 @@ fun RegisteredUsersScreen(
                   horizontalAlignment = Alignment.CenterHorizontally,
                   verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                  CircularProgressIndicator(color = PoliceRoyalBlue)
+                  CircularProgressIndicator(color = neo.accentPrimary)
                   Text(
                     text = stringResource(R.string.registered_users_loading),
                     style = MaterialTheme.typography.bodyMedium,
@@ -297,7 +299,7 @@ fun RegisteredUsersScreen(
                     Icon(
                       imageVector = Icons.Filled.VerifiedUser,
                       contentDescription = null,
-                      tint = PoliceRoyalBlue,
+                      tint = neo.accentPrimary,
                       modifier = Modifier.size(20.dp),
                     )
                     Text(
@@ -439,7 +441,7 @@ private fun RegisteredUserRow(
       Text(
         text = user.mobileNumber,
         style = ContactRowPhoneStyle,
-        color = PoliceRoyalBlue,
+        color = neo.accentPrimary,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
       )

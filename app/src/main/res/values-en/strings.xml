@@ -300,4 +300,30 @@
     <string name="setup_instructions">Add FIREBASE_API_KEY, FIREBASE_APP_ID, and FIREBASE_PROJECT_ID in .env, local.properties, or GitHub Actions Secrets and rebuild.</string>
     <string name="empty_contacts">No contacts found.</string>
     <string name="loading_contacts">Loading contacts…</string>
+
+    <!-- Festive 2027 Theme, Splash, Live Cloud Sync Header & More Menu Stats -->
+    <string name="festive_2027_badge">Season\'s Greetings • 2027</string>
+    <string name="splash_tagline">Official Police Officer Directory</string>
+    <string name="status_sync_connected">Connected / Synced</string>
+    <string name="sync_failed">Sync Failed</string>
+    <string name="sync_source_server">Server-confirmed</string>
+    <string name="sync_source_cache_short">Cached data</string>
+    <string name="sync_last_successful">Last Successful Sync: %1$s</string>
+    <string name="sync_last_never">Last Successful Sync: Never</string>
+    <string name="sync_pending_short">Pending changes</string>
+    <string name="sync_tap_details">Tap for sync details</string>
+    <string name="menu_summary_heading">Directory Summary &amp; Cloud Sync</string>
+    <string name="menu_directory_stats">Sync Statistics &amp; Summary</string>
+    <string name="directory_stats_title">Directory &amp; Cloud Sync Statistics</string>
+    <string name="stats_network_online">Network: Online</string>
+    <string name="stats_network_offline">Network: Offline</string>
+    <string name="stats_data_source_label">Data source: %1$s</string>
+    <string name="filter_missing_numbers">Show No Phone Only</string>
+    <string name="show_all_contacts">Show All Contacts</string>
+
+    <!-- Startup Update Dialog Enhancements -->
+    <string name="update_installed_version">Installed Version</string>
+    <string name="update_now_button">Update Now</string>
+    <string name="update_not_now_continue">Not Now / Continue to App</string>
+    <string name="update_verification_badges">Package ID, Version Code, Signing Key &amp; SHA-256 verified</string>
 </resources>

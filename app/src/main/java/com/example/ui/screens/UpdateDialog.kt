@@ -50,7 +50,6 @@ import com.example.config.LanguageManager
 import com.example.data.GitHubReleaseInfo
 import com.example.data.UpdateCheckResult
 import com.example.ui.theme.LocalNeoColors
-import com.example.ui.theme.PoliceRoyalBlue
 import com.example.ui.theme.StatusSuccess
 import com.example.ui.theme.StatusWarning
 import com.example.ui.viewmodel.UpdateDialogUiState
@@ -94,7 +93,7 @@ fun UpdateDialog(
         Icon(
           imageVector = Icons.Filled.SystemUpdate,
           contentDescription = null,
-          tint = PoliceRoyalBlue,
+          tint = neo.accentPrimary,
         )
         Text(
           text = stringResource(R.string.title_updates),
@@ -105,15 +104,16 @@ fun UpdateDialog(
     },
     text = {
       Column(
-        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).testTag("update_dialog_content"),
         verticalArrangement = Arrangement.spacedBy(10.dp),
       ) {
         Text(
           text =
-            "${stringResource(R.string.update_current_version)}: ${AppConfig.versionName} (${AppConfig.versionCode})",
+            "${stringResource(R.string.update_installed_version)}: v${AppConfig.versionName} (${AppConfig.versionCode})",
           style = MaterialTheme.typography.bodyMedium,
           color = neo.textPrimary,
           fontWeight = FontWeight.SemiBold,
+          modifier = Modifier.testTag("update_installed_version"),
         )
 
         if (state.isChecking) {
@@ -124,7 +124,7 @@ fun UpdateDialog(
             CircularProgressIndicator(
               modifier = Modifier.size(20.dp),
               strokeWidth = 2.dp,
-              color = PoliceRoyalBlue,
+              color = neo.accentPrimary,
             )
             Text(
               stringResource(R.string.update_checking),
@@ -138,23 +138,30 @@ fun UpdateDialog(
               val release = result.release
               Text(
                 text =
-                  "${stringResource(R.string.update_latest_version)}: ${release.versionName} (${release.tagName})",
+                  "${stringResource(R.string.update_latest_version)}: v${release.versionName} (${release.tagName})",
                 style = MaterialTheme.typography.bodyMedium,
                 color = StatusSuccess,
                 fontWeight = FontWeight.Bold,
+                modifier = Modifier.testTag("update_latest_version"),
               )
               Text(
                 text = stringResource(R.string.update_available),
                 style = MaterialTheme.typography.labelLarge,
-                color = PoliceRoyalBlue,
+                color = neo.accentPrimary,
               )
               if (release.releaseNotes.isNotBlank()) {
                 Text(
                   text = "${stringResource(R.string.update_release_notes_header)}\n${release.releaseNotes}",
                   style = MaterialTheme.typography.bodyMedium,
                   color = neo.textSecondary,
+                  modifier = Modifier.testTag("update_release_notes"),
                 )
               }
+              Text(
+                text = stringResource(R.string.update_verification_badges),
+                style = MaterialTheme.typography.labelMedium,
+                color = neo.textSecondary,
+              )
             }
             is UpdateCheckResult.UpToDate -> {
               Row(
@@ -202,7 +209,7 @@ fun UpdateDialog(
             )
             LinearProgressIndicator(
               progress = { state.downloadProgress },
-              color = PoliceRoyalBlue,
+              color = neo.accentPrimary,
               modifier = Modifier.fillMaxWidth(),
             )
           }
@@ -284,7 +291,7 @@ fun UpdateDialog(
           Button(
             onClick = { onDownload(availableRelease) },
             enabled = !state.isDownloading && availableRelease.apkDownloadUrl != null,
-            colors = ButtonDefaults.buttonColors(containerColor = PoliceRoyalBlue),
+            colors = ButtonDefaults.buttonColors(containerColor = neo.accentPrimary),
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier.heightIn(min = 48.dp).testTag("download_update_button"),
           ) {
@@ -295,7 +302,7 @@ fun UpdateDialog(
               modifier = Modifier.size(18.dp),
             )
             Spacer(modifier = Modifier.width(6.dp))
-            Text(stringResource(R.string.update_download))
+            Text(stringResource(R.string.update_now_button))
           }
         }
       }
@@ -304,9 +311,9 @@ fun UpdateDialog(
       TextButton(
         onClick = onDismiss,
         enabled = !state.isDownloading,
-        modifier = Modifier.heightIn(min = 48.dp),
+        modifier = Modifier.heightIn(min = 48.dp).testTag("update_not_now_button"),
       ) {
-        Text(stringResource(R.string.action_cancel))
+        Text(stringResource(R.string.update_not_now_continue))
       }
     },
   )
