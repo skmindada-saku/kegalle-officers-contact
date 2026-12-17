@@ -78,6 +78,7 @@ import com.example.ui.theme.neoAtmosphericBackground
 import com.example.ui.viewmodel.ContactsViewModel
 import com.example.ui.viewmodel.MainViewModel
 import com.example.ui.viewmodel.RegisteredUsersViewModel
+import com.example.ui.viewmodel.UpdateLaunchAction
 
 private const val PREFS_NAME = "kegalle_ui_prefs"
 private const val KEY_DARK_THEME = "dark_theme"
@@ -191,6 +192,32 @@ private fun KegalleContactsRoot(
   LaunchedEffect(Unit) {
     delay(750L)
     showLaunchSplash = false
+  }
+
+  LaunchedEffect(mainViewModel) {
+    mainViewModel.updateLaunchActions.collect { action ->
+      when (action) {
+        is UpdateLaunchAction.LaunchIntent -> {
+          try {
+            context.startActivity(action.intent)
+          } catch (e: Exception) {
+            mainViewModel.onUpdateIntentLaunchFailed(
+              errorDetail = e.localizedMessage,
+              isPermissionSettings = action.isPermissionSettings,
+            )
+            val errRes =
+              if (action.isPermissionSettings) R.string.update_settings_open_failed
+              else R.string.update_installer_open_failed
+            Toast.makeText(
+                context,
+                LanguageManager.getString(context, errRes),
+                Toast.LENGTH_LONG,
+              )
+              .show()
+          }
+        }
+      }
+    }
   }
 
   Box(modifier = Modifier.fillMaxSize()) {
@@ -417,6 +444,7 @@ private fun KegalleContactsRoot(
             role = state.role,
             providerType = state.providerType,
             directoryConsent = state.directoryConsent,
+            isProfileOfflineCached = state.isProfileOfflineCached,
             currentLanguage = currentLanguage,
             onSelectLanguage = onSelectLanguage,
             isSaving = isProfileSaving,
@@ -469,7 +497,8 @@ private fun KegalleContactsRoot(
     onOpenUnknownSources = {
       try {
         context.startActivity(mainViewModel.createUnknownSourcesIntent())
-      } catch (_: Exception) {
+      } catch (e: Exception) {
+        mainViewModel.onUpdateIntentLaunchFailed(e.localizedMessage, isPermissionSettings = true)
         Toast.makeText(
             context,
             LanguageManager.getString(context, R.string.update_settings_open_failed),
@@ -478,17 +507,8 @@ private fun KegalleContactsRoot(
           .show()
       }
     },
-    onInstallVerifiedApk = {
-      val intent = mainViewModel.createInstallIntent()
-      if (intent != null) {
-        try {
-          context.startActivity(intent)
-        } catch (e: Exception) {
-          val msg = LanguageManager.getString(context, R.string.update_installer_open_failed)
-          Toast.makeText(context, "$msg (${e.localizedMessage ?: ""})", Toast.LENGTH_LONG).show()
-        }
-      }
-    },
+    onInstallVerifiedApk = mainViewModel::installOrGrantUpdatePermission,
+    onRetry = mainViewModel::retryUpdate,
   )
   }
 }

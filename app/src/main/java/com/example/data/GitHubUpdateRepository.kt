@@ -125,6 +125,7 @@ class GitHubUpdateRepository(
   suspend fun downloadAndVerifyApk(
     release: GitHubReleaseInfo,
     onProgress: (Float) -> Unit,
+    onVerifying: () -> Unit = {},
   ): ApkDownloadAndVerifyResult {
     val downloadUrl =
       release.apkDownloadUrl
@@ -178,6 +179,7 @@ class GitHubUpdateRepository(
           }
         }
 
+        onVerifying()
         val actualSha256 = computeFileSha256Hex(targetApk)
         if (!release.sha256DownloadUrl.isNullOrBlank()) {
           val expectedShaContent = fetchChecksumText(release.sha256DownloadUrl)

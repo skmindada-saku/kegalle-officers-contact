@@ -1,12 +1,15 @@
 package com.example.ui.screens
 
 import android.widget.Toast
+
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -16,8 +19,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.InstallMobile
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -35,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -50,9 +57,11 @@ import com.example.config.LanguageManager
 import com.example.data.GitHubReleaseInfo
 import com.example.data.UpdateCheckResult
 import com.example.ui.theme.LocalNeoColors
+import com.example.ui.theme.StatusError
 import com.example.ui.theme.StatusSuccess
 import com.example.ui.theme.StatusWarning
 import com.example.ui.viewmodel.UpdateDialogUiState
+import com.example.ui.viewmodel.UpdateProgressStage
 
 @Composable
 fun UpdateDialog(
@@ -62,12 +71,13 @@ fun UpdateDialog(
   canInstallPackages: () -> Boolean,
   onOpenUnknownSources: () -> Unit,
   onInstallVerifiedApk: () -> Unit,
+  onRetry: () -> Unit = {},
 ) {
   if (!state.isVisible) return
   val context = LocalContext.current
   val neo = LocalNeoColors.current
   val lifecycleOwner = LocalLifecycleOwner.current
-  var hasInstallPermission by remember(state.isVisible, state.verifiedApk) {
+  var hasInstallPermission by remember(state.isVisible, state.verifiedApk, state.stage) {
     mutableStateOf(canInstallPackages())
   }
 
@@ -199,6 +209,10 @@ fun UpdateDialog(
           }
         }
 
+        if (state.stage != UpdateProgressStage.IDLE && !state.isChecking) {
+          UpdateStageStatusCard(state = state)
+        }
+
         if (state.isDownloading) {
           Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val pct = (state.downloadProgress * 100).toInt()
@@ -219,12 +233,13 @@ fun UpdateDialog(
           Text(
             text = state.downloadError,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error,
+            color = StatusError,
+            modifier = Modifier.testTag("update_error_text"),
           )
         }
 
         val readyApk = state.verifiedApk
-        if (readyApk != null) {
+        if (readyApk != null && state.stage != UpdateProgressStage.COMPLETED) {
           Text(
             text =
               stringResource(
@@ -249,6 +264,26 @@ fun UpdateDialog(
     confirmButton = {
       val availableRelease = (state.checkResult as? UpdateCheckResult.UpdateAvailable)?.release
       when {
+        state.isVerificationInProgress || state.isApplyingUpdate || state.isDownloading -> {
+          // Operation actively progressing; prevent duplicate triggers
+        }
+        state.stage == UpdateProgressStage.COMPLETED -> Unit
+        state.stage == UpdateProgressStage.FAILED && state.canRetry -> {
+          Button(
+            onClick = onRetry,
+            colors = ButtonDefaults.buttonColors(containerColor = neo.accentPrimary),
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.heightIn(min = 48.dp).testTag("retry_update_button"),
+          ) {
+            Icon(
+              imageVector = Icons.Filled.Refresh,
+              contentDescription = null,
+              modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(stringResource(R.string.update_retry_button))
+          }
+        }
         state.verifiedApk != null -> {
           Button(
             onClick = {
@@ -290,7 +325,7 @@ fun UpdateDialog(
         availableRelease != null && !state.isChecking -> {
           Button(
             onClick = { onDownload(availableRelease) },
-            enabled = !state.isDownloading && availableRelease.apkDownloadUrl != null,
+            enabled = !state.isBusy && availableRelease.apkDownloadUrl != null,
             colors = ButtonDefaults.buttonColors(containerColor = neo.accentPrimary),
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier.heightIn(min = 48.dp).testTag("download_update_button"),
@@ -310,11 +345,116 @@ fun UpdateDialog(
     dismissButton = {
       TextButton(
         onClick = onDismiss,
-        enabled = !state.isDownloading,
+        enabled = !state.isDownloading && !state.isVerificationInProgress && !state.isApplyingUpdate,
         modifier = Modifier.heightIn(min = 48.dp).testTag("update_not_now_button"),
       ) {
-        Text(stringResource(R.string.update_not_now_continue))
+        Text(
+          if (state.stage == UpdateProgressStage.COMPLETED) stringResource(R.string.action_close)
+          else stringResource(R.string.update_not_now_continue)
+        )
       }
     },
   )
+}
+
+@Composable
+private fun UpdateStageStatusCard(state: UpdateDialogUiState) {
+  val neo = LocalNeoColors.current
+  val (bgColor, fgColor, headline) =
+    when (state.stage) {
+      UpdateProgressStage.CHECKING ->
+        Triple(neo.statusInfoBg, neo.accentPrimary, stringResource(R.string.update_stage_checking))
+      UpdateProgressStage.DOWNLOADING ->
+        Triple(
+          neo.statusInfoBg,
+          neo.accentPrimary,
+          stringResource(R.string.update_stage_downloading, (state.downloadProgress * 100).toInt()),
+        )
+      UpdateProgressStage.VERIFYING ->
+        Triple(neo.statusInfoBg, neo.accentPrimary, stringResource(R.string.update_stage_verifying))
+      UpdateProgressStage.APPLYING_UPDATE ->
+        Triple(neo.statusInfoBg, neo.accentPrimary, stringResource(R.string.update_stage_applying))
+      UpdateProgressStage.REQUIRES_SYSTEM_CONFIRMATION ->
+        Triple(
+          neo.statusWarningBg,
+          StatusWarning,
+          stringResource(R.string.update_stage_requires_confirmation),
+        )
+      UpdateProgressStage.COMPLETED ->
+        Triple(neo.statusSuccessBg, StatusSuccess, stringResource(R.string.update_stage_completed))
+      UpdateProgressStage.FAILED ->
+        Triple(neo.statusErrorBg, StatusError, stringResource(R.string.update_stage_failed))
+      UpdateProgressStage.IDLE ->
+        Triple(neo.statusInfoBg, neo.textSecondary, "")
+    }
+
+  Column(
+    modifier =
+      Modifier.fillMaxWidth()
+        .clip(RoundedCornerShape(12.dp))
+        .background(bgColor)
+        .padding(10.dp)
+        .testTag("update_stage_banner"),
+    verticalArrangement = Arrangement.spacedBy(6.dp),
+  ) {
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      when (state.stage) {
+        UpdateProgressStage.VERIFYING,
+        UpdateProgressStage.APPLYING_UPDATE -> {
+          CircularProgressIndicator(
+            modifier = Modifier.size(18.dp),
+            strokeWidth = 2.dp,
+            color = fgColor,
+          )
+        }
+        UpdateProgressStage.COMPLETED -> {
+          Icon(
+            imageVector = Icons.Filled.CheckCircle,
+            contentDescription = null,
+            tint = fgColor,
+            modifier = Modifier.size(18.dp),
+          )
+        }
+        UpdateProgressStage.FAILED -> {
+          Icon(
+            imageVector = Icons.Filled.ErrorOutline,
+            contentDescription = null,
+            tint = fgColor,
+            modifier = Modifier.size(18.dp),
+          )
+        }
+        else -> {
+          Icon(
+            imageVector = Icons.Filled.VerifiedUser,
+            contentDescription = null,
+            tint = fgColor,
+            modifier = Modifier.size(18.dp),
+          )
+        }
+      }
+      Text(
+        text = headline,
+        style = MaterialTheme.typography.labelLarge,
+        color = fgColor,
+        fontWeight = FontWeight.Bold,
+      )
+    }
+
+    if (state.stage == UpdateProgressStage.APPLYING_UPDATE) {
+      Text(
+        text = stringResource(R.string.update_applying_wait_notice),
+        style = MaterialTheme.typography.bodySmall,
+        color = neo.textSecondary,
+      )
+    } else if (!state.statusDetail.isNullOrBlank() && state.statusDetail != headline) {
+      Text(
+        text = state.statusDetail,
+        style = MaterialTheme.typography.bodySmall,
+        color = neo.textSecondary,
+      )
+    }
+  }
 }

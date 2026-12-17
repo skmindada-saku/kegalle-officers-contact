@@ -44,12 +44,12 @@ class ExampleRobolectricTest {
   @get:Rule val composeTestRule = createComposeRule()
 
   @Test
-  fun `app metadata matches Kegalle Police v1_4_0 specification`() {
+  fun `app metadata matches Kegalle Police v1_4_1 specification`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     assertEquals("Kegalle Contacts", context.getString(R.string.app_name))
     assertEquals("lk.police.kegallecontacts", AppConfig.applicationId)
-    assertEquals("1.4.0", AppConfig.versionName)
-    assertEquals(7, AppConfig.versionCode)
+    assertEquals("1.4.1", AppConfig.versionName)
+    assertEquals(8, AppConfig.versionCode)
   }
 
   @Test

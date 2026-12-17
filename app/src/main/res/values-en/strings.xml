@@ -326,4 +326,19 @@
     <string name="update_now_button">Update Now</string>
     <string name="update_not_now_continue">Not Now / Continue to App</string>
     <string name="update_verification_badges">Package ID, Version Code, Signing Key &amp; SHA-256 verified</string>
+
+    <!-- v1.4.1 Self-Update Stages & Profile Continuity -->
+    <string name="update_stage_checking">Checking for available updates…</string>
+    <string name="update_stage_downloading">Downloading update package (%1$d%%)…</string>
+    <string name="update_stage_verifying">Verifying APK signature and SHA-256…</string>
+    <string name="update_stage_applying">Applying update inside the app…</string>
+    <string name="update_stage_requires_confirmation">System install confirmation required</string>
+    <string name="update_stage_completed">Update installed successfully!</string>
+    <string name="update_stage_failed">Update installation could not complete</string>
+    <string name="update_fallback_legacy_api">Using the standard system package installer for Android 11 and earlier.</string>
+    <string name="update_fallback_viewer_notice">Opening the verified APK installer because the device required standard system installation.</string>
+    <string name="update_user_cancelled_notice">Update cancelled. You can continue using the app or retry anytime.</string>
+    <string name="update_retry_button">Retry Update</string>
+    <string name="update_applying_wait_notice">Please wait while Android finalizes and commits the update session…</string>
+    <string name="profile_offline_cached_badge">Showing cached offline profile • Will sync cleanly when online</string>
 </resources>

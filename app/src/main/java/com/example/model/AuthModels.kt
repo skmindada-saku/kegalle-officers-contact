@@ -119,6 +119,7 @@ sealed interface AuthState {
     val providerType: AuthProviderType,
     val directoryConsent: Boolean = false,
     val needsMobilePrompt: Boolean = false,
+    val isProfileOfflineCached: Boolean = false,
   ) : AuthState {
     val isAdmin: Boolean
       get() = role == UserRole.ADMIN

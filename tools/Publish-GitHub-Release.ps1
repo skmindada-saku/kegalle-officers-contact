@@ -1,6 +1,3 @@
-# WARNING: This script commits changes, pushes the main branch, creates a version tag, and pushes that tag to GitHub.
-# Do NOT run during local validation. Run only after device tests, signature checks, and explicit user approval.
-
 [CmdletBinding()]
 param()
 $ErrorActionPreference = 'Stop'

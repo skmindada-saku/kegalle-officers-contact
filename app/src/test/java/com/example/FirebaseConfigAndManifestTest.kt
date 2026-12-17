@@ -26,9 +26,12 @@ class FirebaseConfigAndManifestTest {
 
   @Test
   fun `applicationId and version match required identity`() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
     assertEquals("lk.police.kegallecontacts", BuildConfig.APPLICATION_ID)
-    assertEquals("1.4.0", BuildConfig.VERSION_NAME)
-    assertEquals(7, BuildConfig.VERSION_CODE)
+    assertEquals("1.4.1", BuildConfig.VERSION_NAME)
+    assertEquals(8, BuildConfig.VERSION_CODE)
+    assertEquals(37, context.applicationInfo.targetSdkVersion)
+    assertEquals(24, context.applicationInfo.minSdkVersion)
     assertEquals("skmindada-saku", AppConfig.githubOwner)
     assertEquals("kegalle-officers-contact", AppConfig.githubRepo)
   }

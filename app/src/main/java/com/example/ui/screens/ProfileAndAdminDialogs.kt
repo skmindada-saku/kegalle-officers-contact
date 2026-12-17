@@ -85,6 +85,7 @@ fun ProfileDialog(
   role: UserRole,
   providerType: AuthProviderType,
   directoryConsent: Boolean = false,
+  isProfileOfflineCached: Boolean = false,
   currentLanguage: AppLanguage = AppLanguage.SINHALA,
   onSelectLanguage: (AppLanguage) -> Unit = {},
   isSaving: Boolean,
@@ -157,6 +158,20 @@ fun ProfileDialog(
             style = MaterialTheme.typography.bodyMedium,
             color = neo.textPrimary,
             fontWeight = FontWeight.Medium,
+          )
+        }
+
+        if (isProfileOfflineCached) {
+          Text(
+            text = stringResource(R.string.profile_offline_cached_badge),
+            style = MaterialTheme.typography.labelMedium,
+            color = neo.textSecondary,
+            modifier =
+              Modifier.fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .background(neo.statusWarningBg)
+                .padding(horizontal = 10.dp, vertical = 6.dp)
+                .testTag("profile_offline_cached_badge"),
           )
         }
 

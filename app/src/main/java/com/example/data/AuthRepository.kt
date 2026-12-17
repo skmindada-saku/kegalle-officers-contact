@@ -40,6 +40,7 @@ class AuthRepository(
   context: Context,
   private val backendState: FirebaseBackendState,
   private val networkMonitor: NetworkMonitor,
+  private val profileCacheStore: ProfileCacheStore = SharedPreferencesProfileCacheStore(context),
 ) {
   private val appContext: Context = context.applicationContext
   private val draftPrefs: SharedPreferences =
@@ -589,6 +590,13 @@ class AuthRepository(
       }
 
       clearPendingDraft(user.uid)
+      // Persist UID-scoped local continuity cache only after Firestore batch/transaction succeeds.
+      profileCacheStore.save(
+        uid = user.uid,
+        displayName = cleanName,
+        mobileNumber = cleanMobile,
+        lastKnownDirectoryConsent = directoryConsent,
+      )
       val current = _authState.value as? AuthState.Authenticated
       if (current != null && current.uid == user.uid) {
         _authState.value =
@@ -597,6 +605,7 @@ class AuthRepository(
             mobileNumber = cleanMobile,
             directoryConsent = directoryConsent,
             needsMobilePrompt = false,
+            isProfileOfflineCached = false,
           )
       }
       Result.success(Unit)
@@ -654,57 +663,131 @@ class AuthRepository(
         }
     }
 
-    var resolvedName =
-      draft?.first?.takeIf { it.isNotBlank() }
-        ?: user.displayName?.takeIf { it.isNotBlank() }
+    val fallbackName =
+      user.displayName?.takeIf { it.isNotBlank() }
         ?: email.substringBefore("@").ifBlank { str(R.string.default_officer_fallback) }
-    var resolvedMobile = draft?.second?.takeIf { it.isNotBlank() } ?: user.phoneNumber.orEmpty()
-    var resolvedConsent = false
+    val fallbackPhone = user.phoneNumber.orEmpty()
+    val cachedProfile = profileCacheStore.get(uid)
 
-    try {
-      val profileRef = firestore.collection(UserProfile.COLLECTION_USER_PROFILES).document(uid)
-      val existingProfile =
-        try {
-          if (networkMonitor.isCurrentlyOnline()) profileRef.get(Source.SERVER).await()
-          else profileRef.get().await()
-        } catch (_: Exception) {
-          null
-        }
+    val profileRef = firestore.collection(UserProfile.COLLECTION_USER_PROFILES).document(uid)
+    val remoteFetchResult = fetchRemoteProfileState(profileRef)
 
-      if (existingProfile != null && existingProfile.exists()) {
-        val remoteName = existingProfile.getString(UserProfile.FIELD_DISPLAY_NAME).orEmpty().trim()
-        val remoteMobile =
-          existingProfile.getString(UserProfile.FIELD_MOBILE_NUMBER).orEmpty().trim()
-        if (remoteName.isNotBlank()) resolvedName = remoteName
-        if (remoteMobile.isNotBlank()) resolvedMobile = remoteMobile
-        resolvedConsent = existingProfile.getBoolean(UserProfile.FIELD_DIRECTORY_CONSENT) == true
-      } else if (networkMonitor.isCurrentlyOnline()) {
-        // Auto-provision private profile only; NEVER auto-publish to publicUserDirectory without consent.
+    val resolved =
+      ProfileResolutionPolicy.resolve(
+        remoteResult = remoteFetchResult,
+        cachedProfile = cachedProfile,
+        pendingDraft = draft,
+        fallbackName = fallbackName,
+        fallbackPhone = fallbackPhone,
+        promptDismissedForSession = mobilePromptDismissedForSession,
+      )
+
+    if (resolved.shouldRefreshLocalCache) {
+      profileCacheStore.save(
+        uid = uid,
+        displayName = resolved.displayName,
+        mobileNumber = resolved.mobileNumber,
+        lastKnownDirectoryConsent = resolved.directoryConsent,
+      )
+    }
+
+    if (resolved.shouldBootstrapRemote && networkMonitor.isCurrentlyOnline()) {
+      try {
+        // Server confirmed document was missing: safely bootstrap private profile ONLY;
+        // preserve any cached name/mobile and NEVER auto-publish into publicUserDirectory.
         val payload =
           mapOf(
-            UserProfile.FIELD_DISPLAY_NAME to resolvedName.take(200),
-            UserProfile.FIELD_MOBILE_NUMBER to resolvedMobile.take(40),
+            UserProfile.FIELD_DISPLAY_NAME to resolved.displayName.take(200),
+            UserProfile.FIELD_MOBILE_NUMBER to resolved.mobileNumber.take(40),
             UserProfile.FIELD_DIRECTORY_CONSENT to false,
           )
         profileRef.set(payload).await()
+        profileCacheStore.save(
+          uid = uid,
+          displayName = resolved.displayName.take(200),
+          mobileNumber = resolved.mobileNumber.take(40),
+          lastKnownDirectoryConsent = false,
+        )
+      } catch (e: CancellationException) {
+        throw e
+      } catch (_: Exception) {
+        // Do not fail session login if private bootstrap hits a transient error.
       }
-    } catch (_: Exception) {
-      // Do not fail session login if profile bootstrap hits transient error; listener will sync
     }
 
     _authState.value =
       AuthState.Authenticated(
         uid = uid,
         email = email,
-        displayName = resolvedName,
-        mobileNumber = resolvedMobile,
+        displayName = resolved.displayName,
+        mobileNumber = resolved.mobileNumber,
         role = resolvedRole,
         providerType = providerType,
-        directoryConsent = resolvedConsent,
-        needsMobilePrompt = resolvedMobile.isBlank() && !mobilePromptDismissedForSession,
+        directoryConsent = resolved.directoryConsent,
+        needsMobilePrompt = resolved.needsMobilePrompt,
+        isProfileOfflineCached = resolved.isProfileOfflineCached,
       )
 
     attachSessionListeners(auth, firestore, uid)
+  }
+
+  private suspend fun fetchRemoteProfileState(
+    profileRef: com.google.firebase.firestore.DocumentReference
+  ): RemoteProfileFetchResult {
+    if (networkMonitor.isCurrentlyOnline()) {
+      try {
+        val serverSnap = profileRef.get(Source.SERVER).await()
+        return if (serverSnap.exists()) {
+          RemoteProfileFetchResult.Found(
+            displayName = serverSnap.getString(UserProfile.FIELD_DISPLAY_NAME).orEmpty().trim(),
+            mobileNumber = serverSnap.getString(UserProfile.FIELD_MOBILE_NUMBER).orEmpty().trim(),
+            directoryConsent = serverSnap.getBoolean(UserProfile.FIELD_DIRECTORY_CONSENT) == true,
+            isFromCache = false,
+          )
+        } else {
+          RemoteProfileFetchResult.ConfirmedMissing
+        }
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        // Server read failed (offline/timeout/permission/transient): try Firestore local cache ONLY as a read-only fallback.
+        return try {
+          val cacheSnap = profileRef.get(Source.CACHE).await()
+          if (cacheSnap.exists()) {
+            RemoteProfileFetchResult.Found(
+              displayName = cacheSnap.getString(UserProfile.FIELD_DISPLAY_NAME).orEmpty().trim(),
+              mobileNumber = cacheSnap.getString(UserProfile.FIELD_MOBILE_NUMBER).orEmpty().trim(),
+              directoryConsent = cacheSnap.getBoolean(UserProfile.FIELD_DIRECTORY_CONSENT) == true,
+              isFromCache = true,
+            )
+          } else {
+            RemoteProfileFetchResult.ReadFailed(e.localizedMessage)
+          }
+        } catch (ce: CancellationException) {
+          throw ce
+        } catch (_: Exception) {
+          RemoteProfileFetchResult.ReadFailed(e.localizedMessage)
+        }
+      }
+    } else {
+      return try {
+        val cacheSnap = profileRef.get(Source.CACHE).await()
+        if (cacheSnap.exists()) {
+          RemoteProfileFetchResult.Found(
+            displayName = cacheSnap.getString(UserProfile.FIELD_DISPLAY_NAME).orEmpty().trim(),
+            mobileNumber = cacheSnap.getString(UserProfile.FIELD_MOBILE_NUMBER).orEmpty().trim(),
+            directoryConsent = cacheSnap.getBoolean(UserProfile.FIELD_DIRECTORY_CONSENT) == true,
+            isFromCache = true,
+          )
+        } else {
+          RemoteProfileFetchResult.ReadFailed("Offline without local Firestore profile cache")
+        }
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        RemoteProfileFetchResult.ReadFailed(e.localizedMessage)
+      }
+    }
   }
 
   private fun attachSessionListeners(
@@ -746,15 +829,36 @@ class AuthRepository(
         .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
           if (auth.currentUser?.uid != uid) return@addSnapshotListener
           if (error != null || snapshot == null || !snapshot.exists()) return@addSnapshotListener
+          val fromCache = snapshot.metadata.isFromCache
           val remoteName = snapshot.getString(UserProfile.FIELD_DISPLAY_NAME).orEmpty().trim()
           val remoteMobile = snapshot.getString(UserProfile.FIELD_MOBILE_NUMBER).orEmpty().trim()
           val remoteConsent = snapshot.getBoolean(UserProfile.FIELD_DIRECTORY_CONSENT) == true
-          updateAuthenticatedState { current ->
-            current.copy(
-              displayName = remoteName.ifBlank { current.displayName },
+
+          if (!fromCache) {
+            val existingCached = profileCacheStore.get(uid)
+            val safeName = remoteName.ifBlank { existingCached?.displayName.orEmpty() }
+            profileCacheStore.save(
+              uid = uid,
+              displayName = safeName,
               mobileNumber = remoteMobile,
-              directoryConsent = remoteConsent,
-              needsMobilePrompt = remoteMobile.isBlank() && !mobilePromptDismissedForSession,
+              lastKnownDirectoryConsent = remoteConsent,
+            )
+          }
+
+          updateAuthenticatedState { current ->
+            val mergedName = remoteName.ifBlank { current.displayName }
+            val mergedMobile =
+              if (fromCache && remoteMobile.isBlank()) current.mobileNumber else remoteMobile
+            val mergedConsent =
+              if (fromCache) current.directoryConsent else remoteConsent
+            val shouldPromptMobile =
+              !fromCache && mergedMobile.isBlank() && !mobilePromptDismissedForSession
+            current.copy(
+              displayName = mergedName,
+              mobileNumber = mergedMobile,
+              directoryConsent = mergedConsent,
+              needsMobilePrompt = shouldPromptMobile,
+              isProfileOfflineCached = fromCache,
             )
           }
         }

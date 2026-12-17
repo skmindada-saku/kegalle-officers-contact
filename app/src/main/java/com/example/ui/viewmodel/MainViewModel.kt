@@ -15,17 +15,43 @@ import com.example.data.GitHubUpdateRepository
 import com.example.data.GoogleCredentialFetchResult
 import com.example.data.GoogleSignInHelper
 import com.example.data.NetworkMonitor
+import com.example.data.PackageInstallEvent
+import com.example.data.PackageInstallStartResult
+import com.example.data.PackageUpdateInstaller
+import com.example.data.PackageUpdateResultBus
+import com.example.data.PackageUpdateSessionGateway
 import com.example.data.PhoneOtpCapability
 import com.example.data.UpdateCheckResult
 import com.example.model.AuthState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+enum class UpdateProgressStage {
+  IDLE,
+  CHECKING,
+  DOWNLOADING,
+  VERIFYING,
+  APPLYING_UPDATE,
+  REQUIRES_SYSTEM_CONFIRMATION,
+  COMPLETED,
+  FAILED,
+}
+
+sealed interface UpdateLaunchAction {
+  data class LaunchIntent(
+    val intent: Intent,
+    val isPermissionSettings: Boolean = false,
+  ) : UpdateLaunchAction
+}
 
 data class UpdateDialogUiState(
   val isVisible: Boolean = false,
@@ -35,7 +61,20 @@ data class UpdateDialogUiState(
   val downloadProgress: Float = 0f,
   val downloadError: String? = null,
   val verifiedApk: ApkDownloadAndVerifyResult.ReadyToInstall? = null,
-)
+  val stage: UpdateProgressStage = UpdateProgressStage.IDLE,
+  val statusDetail: String? = null,
+  val canRetry: Boolean = false,
+  val activeSessionId: Int? = null,
+) {
+  val isVerificationInProgress: Boolean
+    get() = stage == UpdateProgressStage.VERIFYING
+
+  val isApplyingUpdate: Boolean
+    get() = stage == UpdateProgressStage.APPLYING_UPDATE
+
+  val isBusy: Boolean
+    get() = isChecking || isDownloading || isVerificationInProgress || isApplyingUpdate
+}
 
 data class FeedbackBanner(
   val message: String,
@@ -69,6 +108,8 @@ class MainViewModel(
   private val authRepository: AuthRepository,
   private val networkMonitor: NetworkMonitor,
   private val updateRepository: GitHubUpdateRepository,
+  private val updateSessionGateway: PackageUpdateSessionGateway =
+    PackageUpdateInstaller(appContext, updateRepository),
 ) : ViewModel() {
 
   private val appCtx = appContext.applicationContext
@@ -98,11 +139,15 @@ class MainViewModel(
   private val _availableUpdateBanner = MutableStateFlow<GitHubReleaseInfo?>(null)
   val availableUpdateBanner: StateFlow<GitHubReleaseInfo?> = _availableUpdateBanner.asStateFlow()
 
+  private val _updateLaunchActions = MutableSharedFlow<UpdateLaunchAction>(extraBufferCapacity = 8)
+  val updateLaunchActions: SharedFlow<UpdateLaunchAction> = _updateLaunchActions.asSharedFlow()
+
   private val promptedTagsInSession = mutableSetOf<String>()
   private var lastUpdateCheckTimeMs: Long = 0L
   private var wasOnline: Boolean = networkMonitor.isCurrentlyOnline()
 
   init {
+    observePackageInstallEvents()
     checkForUpdatesSilently(allowAutoPrompt = true, force = true)
     observeConnectivityRestoration()
   }
@@ -114,6 +159,89 @@ class MainViewModel(
     if (_appLanguage.value == language) return
     LanguageManager.saveLanguage(appCtx, language)
     _appLanguage.value = language
+  }
+
+  private fun observePackageInstallEvents() {
+    viewModelScope.launch {
+      PackageUpdateResultBus.events.collect { event ->
+        handlePackageInstallEvent(event)
+      }
+    }
+  }
+
+  private fun handlePackageInstallEvent(event: PackageInstallEvent) {
+    val current = _updateState.value
+    when (event) {
+      is PackageInstallEvent.PendingUserAction -> {
+        val intentToLaunch =
+          event.confirmIntent
+            ?: current.verifiedApk?.let { updateRepository.createInstallIntent(it.apkFile) }
+        _updateState.value =
+          current.copy(
+            stage = UpdateProgressStage.REQUIRES_SYSTEM_CONFIRMATION,
+            statusDetail = str(R.string.update_stage_requires_confirmation),
+            downloadError = null,
+            canRetry = true,
+            activeSessionId = event.sessionId,
+          )
+        if (intentToLaunch != null) {
+          _updateLaunchActions.tryEmit(UpdateLaunchAction.LaunchIntent(intentToLaunch))
+        }
+      }
+      is PackageInstallEvent.Succeeded -> {
+        _updateState.value =
+          current.copy(
+            isDownloading = false,
+            stage = UpdateProgressStage.COMPLETED,
+            statusDetail = str(R.string.update_stage_completed),
+            downloadError = null,
+            verifiedApk = null,
+            canRetry = false,
+            activeSessionId = null,
+          )
+        _availableUpdateBanner.value = null
+      }
+      is PackageInstallEvent.Cancelled -> {
+        val cancelMsg = event.message?.takeIf { it.isNotBlank() } ?: str(R.string.update_user_cancelled_notice)
+        _updateState.value =
+          current.copy(
+            isDownloading = false,
+            stage = UpdateProgressStage.FAILED,
+            statusDetail = str(R.string.update_user_cancelled_notice),
+            downloadError = cancelMsg,
+            canRetry = true,
+            activeSessionId = null,
+          )
+      }
+      is PackageInstallEvent.Failed -> {
+        val readyApk = current.verifiedApk
+        if (event.canFallbackToViewer && readyApk != null && readyApk.apkFile.exists()) {
+          _updateState.value =
+            current.copy(
+              isDownloading = false,
+              stage = UpdateProgressStage.REQUIRES_SYSTEM_CONFIRMATION,
+              statusDetail = str(R.string.update_fallback_viewer_notice),
+              downloadError = null,
+              canRetry = true,
+              activeSessionId = null,
+            )
+          _updateLaunchActions.tryEmit(
+            UpdateLaunchAction.LaunchIntent(updateRepository.createInstallIntent(readyApk.apkFile))
+          )
+        } else {
+          val failMsg = event.message?.takeIf { it.isNotBlank() } ?: str(R.string.update_stage_failed)
+          _updateState.value =
+            current.copy(
+              isDownloading = false,
+              stage = UpdateProgressStage.FAILED,
+              statusDetail = str(R.string.update_stage_failed),
+              downloadError = failMsg,
+              canRetry = true,
+              activeSessionId = null,
+            )
+        }
+      }
+    }
   }
 
   private fun observeConnectivityRestoration() {
@@ -322,6 +450,7 @@ class MainViewModel(
           _availableUpdateBanner.value = result.release
           if (
             allowAutoPrompt &&
+              !_updateState.value.isBusy &&
               UpdatePromptPolicy.shouldAutoShowPrompt(
                 promptedTags = promptedTagsInSession,
                 tagName = result.release.tagName,
@@ -334,6 +463,7 @@ class MainViewModel(
                 isVisible = true,
                 isChecking = false,
                 checkResult = result,
+                stage = UpdateProgressStage.IDLE,
               )
           }
         }
@@ -346,10 +476,18 @@ class MainViewModel(
   }
 
   fun openUpdateDialogAndCheck() {
+    val current = _updateState.value
+    if (current.isBusy || current.verifiedApk != null) {
+      // Preserve ongoing/ready update state instead of starting a duplicate check/session
+      _updateState.value = current.copy(isVisible = true)
+      return
+    }
     _updateState.value =
       UpdateDialogUiState(
         isVisible = true,
         isChecking = true,
+        stage = UpdateProgressStage.CHECKING,
+        statusDetail = str(R.string.update_stage_checking),
       )
     viewModelScope.launch {
       lastUpdateCheckTimeMs = System.currentTimeMillis()
@@ -364,18 +502,25 @@ class MainViewModel(
         _updateState.value.copy(
           isChecking = false,
           checkResult = result,
+          stage =
+            if (result is UpdateCheckResult.Error) UpdateProgressStage.FAILED
+            else UpdateProgressStage.IDLE,
+          statusDetail =
+            if (result is UpdateCheckResult.Error) result.message else null,
+          canRetry = result is UpdateCheckResult.Error,
         )
     }
   }
 
   fun dismissUpdateDialog() {
-    if (!_updateState.value.isDownloading) {
-      _updateState.value = _updateState.value.copy(isVisible = false)
+    val state = _updateState.value
+    if (!state.isDownloading && !state.isVerificationInProgress && !state.isApplyingUpdate) {
+      _updateState.value = state.copy(isVisible = false)
     }
   }
 
   fun downloadUpdate(release: GitHubReleaseInfo) {
-    if (_updateState.value.isDownloading) return
+    if (_updateState.value.isBusy) return
     viewModelScope.launch {
       _updateState.value =
         _updateState.value.copy(
@@ -383,11 +528,33 @@ class MainViewModel(
           downloadProgress = 0f,
           downloadError = null,
           verifiedApk = null,
+          stage = UpdateProgressStage.DOWNLOADING,
+          statusDetail = str(R.string.update_stage_downloading, 0),
+          canRetry = false,
+          activeSessionId = null,
         )
       val result =
-        updateRepository.downloadAndVerifyApk(release) { progress ->
-          _updateState.value = _updateState.value.copy(downloadProgress = progress)
-        }
+        updateRepository.downloadAndVerifyApk(
+          release = release,
+          onProgress = { progress ->
+            val pct = (progress * 100).toInt().coerceIn(0, 100)
+            _updateState.value =
+              _updateState.value.copy(
+                downloadProgress = progress,
+                stage = UpdateProgressStage.DOWNLOADING,
+                statusDetail = str(R.string.update_stage_downloading, pct),
+              )
+          },
+          onVerifying = {
+            _updateState.value =
+              _updateState.value.copy(
+                isDownloading = false,
+                downloadProgress = 1f,
+                stage = UpdateProgressStage.VERIFYING,
+                statusDetail = str(R.string.update_stage_verifying),
+              )
+          },
+        )
       when (result) {
         is ApkDownloadAndVerifyResult.ReadyToInstall -> {
           _updateState.value =
@@ -395,20 +562,133 @@ class MainViewModel(
               isDownloading = false,
               downloadProgress = 1f,
               verifiedApk = result,
+              downloadError = null,
             )
+          startInstallForVerifiedApk(result, openSettingsIfMissing = false)
         }
         is ApkDownloadAndVerifyResult.Failed -> {
           _updateState.value =
             _updateState.value.copy(
               isDownloading = false,
+              stage = UpdateProgressStage.FAILED,
+              statusDetail = str(R.string.update_stage_failed),
               downloadError = result.message,
+              canRetry = true,
+              activeSessionId = null,
             )
         }
       }
     }
   }
 
-  fun canInstallPackages(): Boolean = updateRepository.canInstallPackages()
+  private fun startInstallForVerifiedApk(
+    readyApk: ApkDownloadAndVerifyResult.ReadyToInstall,
+    openSettingsIfMissing: Boolean,
+  ) {
+    val current = _updateState.value
+    if (current.isApplyingUpdate) return
+
+    when (val startResult = updateSessionGateway.startSelfUpdateSession(readyApk)) {
+      is PackageInstallStartResult.SessionStarted -> {
+        _updateState.value =
+          _updateState.value.copy(
+            stage = UpdateProgressStage.APPLYING_UPDATE,
+            statusDetail = str(R.string.update_stage_applying),
+            downloadError = null,
+            canRetry = false,
+            activeSessionId = startResult.sessionId,
+          )
+      }
+      is PackageInstallStartResult.RequiresUnknownSourcesPermission -> {
+        _updateState.value =
+          _updateState.value.copy(
+            stage = UpdateProgressStage.REQUIRES_SYSTEM_CONFIRMATION,
+            statusDetail = str(R.string.update_permission_notice),
+            downloadError = null,
+            canRetry = true,
+            activeSessionId = null,
+          )
+        if (openSettingsIfMissing) {
+          _updateLaunchActions.tryEmit(
+            UpdateLaunchAction.LaunchIntent(
+              intent = createUnknownSourcesIntent(),
+              isPermissionSettings = true,
+            )
+          )
+        }
+      }
+      is PackageInstallStartResult.FallbackRequired -> {
+        _updateState.value =
+          _updateState.value.copy(
+            stage = UpdateProgressStage.REQUIRES_SYSTEM_CONFIRMATION,
+            statusDetail = startResult.reason,
+            downloadError = null,
+            canRetry = true,
+            activeSessionId = null,
+          )
+        _updateLaunchActions.tryEmit(
+          UpdateLaunchAction.LaunchIntent(
+            intent = updateRepository.createInstallIntent(readyApk.apkFile),
+            isPermissionSettings = false,
+          )
+        )
+      }
+      is PackageInstallStartResult.VerificationFailed -> {
+        _updateState.value =
+          _updateState.value.copy(
+            stage = UpdateProgressStage.FAILED,
+            verifiedApk = null,
+            statusDetail = str(R.string.update_stage_failed),
+            downloadError = startResult.message,
+            canRetry = true,
+            activeSessionId = null,
+          )
+      }
+    }
+  }
+
+  fun installOrGrantUpdatePermission() {
+    val ready = _updateState.value.verifiedApk ?: return
+    startInstallForVerifiedApk(ready, openSettingsIfMissing = true)
+  }
+
+  fun retryUpdate() {
+    val current = _updateState.value
+    if (current.isBusy) return
+    val readyApk = current.verifiedApk
+    val availableRelease = (current.checkResult as? UpdateCheckResult.UpdateAvailable)?.release
+    when {
+      readyApk != null && readyApk.apkFile.exists() -> {
+        startInstallForVerifiedApk(readyApk, openSettingsIfMissing = true)
+      }
+      availableRelease != null -> {
+        downloadUpdate(availableRelease)
+      }
+      else -> {
+        _updateState.value = current.copy(stage = UpdateProgressStage.IDLE, canRetry = false)
+        openUpdateDialogAndCheck()
+      }
+    }
+  }
+
+  fun onUpdateIntentLaunchFailed(errorDetail: String?, isPermissionSettings: Boolean) {
+    val base =
+      str(
+        if (isPermissionSettings) R.string.update_settings_open_failed
+        else R.string.update_installer_open_failed
+      )
+    val msg = if (!errorDetail.isNullOrBlank()) "$base ($errorDetail)" else base
+    _updateState.value =
+      _updateState.value.copy(
+        stage = UpdateProgressStage.FAILED,
+        statusDetail = str(R.string.update_stage_failed),
+        downloadError = msg,
+        canRetry = true,
+        activeSessionId = null,
+      )
+  }
+
+  fun canInstallPackages(): Boolean = updateSessionGateway.canRequestPackageInstalls()
 
   fun createUnknownSourcesIntent(): Intent = updateRepository.createUnknownSourcesSettingsIntent()
 
